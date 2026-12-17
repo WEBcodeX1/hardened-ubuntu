@@ -4,7 +4,8 @@ We slightly modified the hardened-ubuntu release (version 0.4) to include severa
 features. From now on, the resulting bootable ISO—whether deployed on bare metal or in a VM—can
 provision a system to a fully functional state, complete with networking (Netplan) and a running
 SSH server. This allows the system to be immediately managed by Ansible afterward, without
-requiring a single manual reboot.
+requiring a single **manual** reboot (though the installer reboots automatically several times
+during setup).
 
 Additionally, local mirrors are now supported, enabling scalable network installations. For
 enterprise setups, think of this installer as the pre-network and hardening step, which integrates
