@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "ExtensionSettings": {
+      "*": {
+        "installation_mode": "blocked"
+      }
+    },
+    "Preferences": {
+      "extensions.webapi.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "media.gmp-provider.enabled": {
+        "Value": false,
+        "Status": "locked"
+      }
+    }
+  }
+}

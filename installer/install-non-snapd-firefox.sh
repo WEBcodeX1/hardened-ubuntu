@@ -21,3 +21,7 @@ sudo apt-get install -qy firefox-esr
 
 sudo cp ./firefox-global.js /usr/lib/firefox-esr/defaults/pref/
 sudo chmod 644 /usr/lib/firefox-esr/defaults/pref/firefox-global.js
+
+sudo mkdir -p /etc/firefox/policies
+sudo cp ./firefox-policies.json /etc/firefox/policies/policies.json
+sudo chmod 644 /etc/firefox/policies/policies.json
