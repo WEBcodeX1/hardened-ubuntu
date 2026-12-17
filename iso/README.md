@@ -1,3 +1,5 @@
-# Instructions
+# ISO Generation Instructions
 
-Download `ubuntu-26.04-desktop-amd64.iso`, move the file to this directory and afterwards run `sudo ../scripts/mkiso.sh` from inside this (`iso/`) directory.
+- Download `ubuntu-26.04.1-desktop-amd64.iso`
+- Move the file to the `/iso/` directory (this directory)
+- Run `sudo ../scripts/mkiso.sh` from **here**.

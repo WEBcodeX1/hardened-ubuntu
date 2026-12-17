@@ -391,7 +391,7 @@ mkpasswd -m yescrypt
 2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml:
 
 ```bash
-ISO_FILE="ubuntu-26.04-desktop-amd64.iso"
+ISO_FILE="ubuntu-26.04.1-desktop-amd64.iso"
 
 # extract Ubuntu ISO
 mkdir -p /tmp/ubuntu-iso /tmp/ubuntu-custom

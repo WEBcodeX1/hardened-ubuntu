@@ -10,7 +10,7 @@ autoinstall:
     realname: 'Sysadmin User'
     username: administrator
     password: '$y$j9T$u2.Sxog5EGXbH1sqVnrVD.$Qi76Enig/FpDS92jEhxsa6fLSZh4KwOMSEqfr8TH8L.'
-    hostname: system-hostname
+    hostname: ubuntu-autoinstall
   storage:
     layout:
       name: direct
@@ -26,9 +26,9 @@ autoinstall:
         lock_passwd: false
     runcmd:
       - cd /opt/hardening && chmod u+x *.sh && ./installer-step1.sh
-      - touch /opt/hardening/installer-step1.done
+      - touch /opt/hardening/installer-step1.started
   late-commands:
     - mkdir -p /target/opt/hardening
     - cp -r /cdrom/hardening/* /target/opt/hardening/
     - curtin in-target -- apt-get remove -qy gnome-initial-setup
-  shutdown: poweroff
+  shutdown: reboot
