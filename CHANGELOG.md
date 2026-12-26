@@ -5,6 +5,58 @@ All notable changes to the Hardened Ubuntu project will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## v0.5
+
+- Enterprise features: working Ansible integration, local mirror installation and install templates
+- Installer produces a fully networked system with a running SSH server, ready to be managed by Ansible without any manual reboot
+- Three supported installation modes: Ansible installation, local mirror installation and direct internet installation
+
+### Added
+
+#### Ansible Integration
+
+- Added `/ansible` with `ansible.cfg`, an example `inventory/inventory.yml` and the playbooks `site.yml` (full run), `site_offline.yml` (without Firefox), `network.yml` (network and WiFi only) and `nextdns.yml` (NextDNS only).
+- Added role `hardened_ubuntu_base`: base hardening (sysctl, limits, kernel module blacklist, services, D-Bus, package install / removal, APT mirrors, `custom-security` service).
+- Added role `hardened_ubuntu_wait_baseinstall`: waits for the node to become reachable (`wait_for_connection`) and for `/opt/hardening/installer-step4.done`, gathers facts and records `baseinstall_success` / `baseinstall_failed` as `INSTALL_STATUS` in the inventory.
+- Added `ansible/python/update-ansible-host-status.py`: updates `INSTALL_STATUS` of a host in the YAML inventory.
+- Added management roles: `manage_hostname`, `manage_kernel_modules`, `manage_users`, `manage_chrony`, `manage_grub`, `manage_network`, `manage_wifi`, `manage_nextdns` and `manage_firefox_esr`.
+
+#### Install Templates
+
+- Added `/config` with per-host install templates (`workstation1`, `workstation2`), each providing `config.sh`, `apt-install-user.sh` and `ssh-keys/`.
+- Added `config/enable-config.sh`: selects a template by ID and copies its `config.sh`, `apt-install-user.sh` and SSH keys into `/installer`.
+- Added `config/autoinstall-config.sh`: generates `autoinstall/grub-autoinstall-entry.cfg` from the new `grub-autoinstall-entry.cfg.tpl` using `INSTALLER_GRUB_CMDLINE` and `INSTALLER_BE_QUIET`, enabling different template-specific ISO configurations.
+
+#### Installer
+
+- Added `ANSIBLE_INSTALL` configuration switch, enabling the Ansible installation mode.
+- Added `installer-step2-ansible.sh`: installs and enables `openssh-server` with passwordless (public-key-only) root login.
+- Added `deploy-ssh-keys.sh` and the `DEPLOY_SSH_KEYS` configuration parameter: deploys public SSH keys to the `authorized_keys` of the listed users.
+- Added `wait-mirror.sh`: installer steps wait until the mirror is reachable before continuing.
+- Added `prepare-reboot.sh`: schedules the next installer step via an `@reboot` cron job, selecting the step by installation mode.
+- Added `installer-step4-internet.sh` and `.done` marker files for each installer step.
+
+#### Local Mirror Installation
+
+- Added `MIRROR_SECURITY_ADDRESS` configuration parameter; `patch-ubuntu-mirrors-https.sh` replaces the default `security.ubuntu.com` URL with it.
+- Local mirrors can be configured (non-HTTPS) via the `MIRROR_ADDRESS` / `MIRROR_SECURITY_ADDRESS` parameters of an install template; no dnscrypt-proxy setup is performed in this mode.
+
+#### Host Database
+
+- Added `database/host-database.sql`: PostgreSQL schema for dynamic, multi-tier host management (subnets, hosts, multi-NIC interfaces with DHCP support).
+- Added `database/host-database-view.sql`: `v_ansible_inventory` view for inventory generation.
+
+#### OpenRC / SysV Init
+
+- Added `custom-security` service support for OpenRC and SysV-style init (`installer/enable-openrc-custom-security.sh`, `openrc-custom-security`, `rc-custom-security.sh`) alongside the systemd variant.
+
+### Changed
+
+- Installer scripts and configuration moved from the repository root to `/installer`; `scripts/mkiso.sh` copies `/installer` into the ISO.
+- Installer split into `installer-step1.sh`, `installer-step2-ansible.sh` / `installer-step2-dnscrypt.sh`, `installer-step3.sh` and `installer-step4-internet.sh`; dnscrypt-proxy setup is skipped in Ansible and local mirror modes.
+- `autoinstall/autoinstall.yaml` now runs the installer from `/opt/hardening` and reboots after installation.
+- `README.md` abstract rewritten for the enterprise workflow, with simplified install steps and a note that the installer reboots automatically several times.
+
 ## v0.4
 
 - Major Ubuntu update to the long-term supported 26.04 LTS version
