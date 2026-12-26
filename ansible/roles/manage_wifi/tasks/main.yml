@@ -1,0 +1,7 @@
+---
+# tasks file for manage_wifi
+
+- name: Manage WiFi globally
+  ansible.builtin.import_tasks: netplan_wifi.yml
+  when: netplan_wifi
+  tags: [wifi, manage_wifi]

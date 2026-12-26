@@ -1,0 +1,11 @@
+---
+# Hardened Ubuntu 26.04 LTS workstation playbook - manage nextdns
+
+- name: Harden Ubuntu 26.04 LTS workstations
+  hosts: carlsberg_lan
+  become: true
+  strategy: free
+
+  roles:
+    - hardened_ubuntu_wait_baseinstall
+    - manage_nextdns

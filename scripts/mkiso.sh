@@ -1,6 +1,7 @@
 #!/bin/sh
 
-ISO_FILE="ubuntu-26.04-desktop-amd64.iso"
+UBUNTU_VERSION="26.04.1"
+ISO_FILE="ubuntu-${UBUNTU_VERSION}-desktop-amd64.iso"
 
 # copy eltorito image for hybrid iso (non-efi part)
 mkdir -p /boot/grub/i386-pc
@@ -17,7 +18,7 @@ cp ../autoinstall/autoinstall.yaml /tmp/ubuntu-custom/
 
 # copy hardening scripts to ISO
 mkdir -p /tmp/ubuntu-custom/hardening
-cp ../*.sh ../*.conf ../*.toml ../*.yaml ../*.js ../*.service ../*.tpl ../*.desktop ../hosts ../debconf-selections.txt /tmp/ubuntu-custom/hardening/
+cp -Ra ../installer/* /tmp/ubuntu-custom/hardening/
 
 # add grub autoinstall entry
 sed -i "7r ../autoinstall/grub-autoinstall-entry.cfg" /tmp/ubuntu-custom/boot/grub/grub.cfg
@@ -55,5 +56,5 @@ xorriso \
   -e "--interval:appended_partition_2_start_${EFI_START_S}s_size_${EFI_SIZE_D}d:all::" \
   -no-emul-boot \
   -boot-load-size "${EFI_SIZE_D}" \
-  -o ubuntu-26.04-hardened.iso \
+  -o ubuntu-${UBUNTU_VERSION}-hardened.iso \
   /tmp/ubuntu-custom/

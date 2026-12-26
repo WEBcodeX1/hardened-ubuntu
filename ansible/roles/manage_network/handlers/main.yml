@@ -1,0 +1,6 @@
+---
+- name: Apply Netplan configuration
+  ansible.builtin.command:
+    cmd: netplan apply
+  changed_when: true
+  become: true

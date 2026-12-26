@@ -1,12 +1,48 @@
 # 1. Abstract
 
-Transmitting DNS traffic unencrypted over the internet represents a significant security vulnerability. Additionally, modern operating systems and internet browsers have become increasingly bloated with unnecessary and potentially insecure components.
+We slightly modified the hardened-ubuntu release (version 0.4) to include several enterprise
+features. From now on, the resulting bootable ISO—whether deployed on bare metal or in a VM—can
+provision a system to a fully functional state, complete with networking (Netplan) and a running
+SSH server. This allows the system to be immediately managed by Ansible afterward, without
+requiring a single **manual** reboot (though the installer reboots automatically several times
+during setup).
 
-Historically, building Linux systems from source (such as Hardened Linux From Scratch) provided robust security. However, such approaches prove impractical for real-world enterprise or carrier-grade deployments due to the substantial effort required for stable, continuous updates and maintenance.
+Additionally, local mirrors are now supported, enabling scalable network installations. For
+enterprise setups, think of this installer as the pre-network and hardening step, which integrates
+seamlessly with Ansible's **ansible.builtin.wait_for_connection** module afterward. Note: DNS **and**
+DHCP (MAC2IP) must be configured locally, and a few minor per-host settings must be set up—which can
+also be managed within the hardened-ubuntu scope.
 
-Experience has demonstrated that while established Linux distributions like Ubuntu offer numerous advantages, they also present significant security concerns and default configurations unsuitable for production environments without proper hardening.
+Supported installation modes:
 
-This repository addresses these shortcomings by providing a comprehensive hardening solution for Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment within minutes.
+* **Ansible Installation:** dnscrypt-proxy setup follows later in the Ansible playbook.
+* **Local Mirror Installation:** No dnscrypt-proxy setup at all.
+* **Direct Internet:** dnscrypt-proxy setup is included out of the box (old behavior).
+
+Simple installation steps:
+
+1. Configure local DHCP/DNS (Static MAC-to-IPv4 reservation)
+2. Create minimal hardened-ubuntu config template, activate config
+3. Build bootable ISO with `/scripts/mkiso.sh` (see `/iso/README.md`)
+4. Insert USB into bare metal (or attach `.iso` to VM) and boot
+5. Run Ansible playbook, which waits and continues seamlessly
+
+## Background & Security Rationale
+
+Transmitting DNS traffic unencrypted over the internet represents a significant security vulnerability.
+Additionally, modern operating systems and internet browsers have become increasingly bloated with
+unnecessary and potentially insecure components.
+
+Historically, building Linux systems from source (such as Hardened Linux From Scratch) provided
+robust security. However, such approaches prove impractical for real-world enterprise or carrier-grade
+deployments due to the substantial effort required for stable, continuous updates and maintenance.
+
+Experience has demonstrated that while established Linux distributions like Ubuntu offer numerous
+advantages, they also present significant security concerns and default configurations unsuitable for
+production environments without proper hardening.
+
+This repository addresses these shortcomings by providing a comprehensive hardening solution for
+Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment within minutes.
 
 **Additional Resources:**
 - For detailed information about Hardened Ubuntu and NextDNS security configuration, see: [Hardened Ubuntu NextDNS Security Guide](https://www.der-it-pruefer.de/security/Hardened-Ubuntu-NextDNS-Security)
@@ -157,33 +193,33 @@ vim config.sh
 Configure the following parameters:
 
 ```bash
-# repository mirror
+# Repository mirror
 export MIRROR_ADDRESS="https://archive.ubuntu.com/ubuntu"
 
-# network interface configuration
+# Network interface configuration
 export NET_IF_NAME="enp2s0"                  # NIC name
 export NET_IF_MACADDRESS="12:34:56:78:9a:9b" # interface MAC
 export NET_IF_MTU="9000"                     # MTU size
 
-# netplan wifi (leave empty to skip WiFi configuration)
+# Netplan wifi (leave empty to skip WiFi configuration)
 export NET_WIFI_IF_NAME="wlp0s20f3"          # WiFi interface name
 export NET_WIFI_AUTH_SSID="Wifi-SSID"        # WiFi SSID
 export NET_WIFI_AUTH_PASS="Wifi-Password"    # WiFi passphrase
 
-# chronyd NTP server (optional)
+# Chronyd NTP server (optional)
 export NET_NTP_STATIC_SERVER="192.168.1.1"   # static NTP server IP
 
-# grub kernel command line options (optional)
+# Grub kernel command line options (optional)
 export GRUB_KERNEL_CMDLINE="i915.enable_dc=0 i915.enable_psr=0 intel_idle.max_cstate=1"
 
 # NextDNS configuration
 export NEXTDNS_ID="a1b2c3"                   # NextDNS configuration ID
 export NEXTDNS_STAMP="Base64Hash"            # SDNS stamp
 
-# kernel configuration
+# Kernel configuration
 export KERNEL_DOMAIN_NAME="domain.name"      # kernel domain name
 
-# system users (must exist in autoinstall.yaml, space-separated)
+# System users (must exist in autoinstall.yaml, space-separated)
 export USER_IDS="administrator user1"
 ```
 
@@ -295,7 +331,7 @@ The final installer script installs additional packages and applies user-based s
 - Installs Firefox ESR from Mozilla repository (non-SNAP version)
 - Applies global hardened Firefox configuration
 - Removes SNAP desktop applications and icons
-- Enables custom systemd security service
+- Enables custom OpenRC/SysV security service
 - Disables ubuntu-fan network service
 
 **Execute the script:**
@@ -391,7 +427,7 @@ mkpasswd -m yescrypt
 2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml:
 
 ```bash
-ISO_FILE="ubuntu-26.04-desktop-amd64.iso"
+ISO_FILE="ubuntu-26.04.1-desktop-amd64.iso"
 
 # extract Ubuntu ISO
 mkdir -p /tmp/ubuntu-iso /tmp/ubuntu-custom

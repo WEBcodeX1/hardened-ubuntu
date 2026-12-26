@@ -1,0 +1,16 @@
+---
+# Hardened Ubuntu 26.04 LTS workstation playbook - manage offline
+
+- name: Harden Ubuntu 26.04 LTS workstations
+  hosts: carlsberg_lan
+  become: true
+  strategy: free
+
+  roles:
+    - hardened_ubuntu_wait_baseinstall
+    - manage_hostname
+    - manage_kernel_modules
+    - manage_users
+    - manage_chrony
+    - manage_network
+    - manage_wifi

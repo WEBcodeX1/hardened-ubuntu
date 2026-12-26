@@ -1,0 +1,55 @@
+---
+# tasks file for hardened_ubuntu
+
+# ---------------------------------------------------------------------------
+# step 1 - initial system hardening
+# ---------------------------------------------------------------------------
+
+- name: Patch http(s) mirrors
+  ansible.builtin.import_tasks: apt_mirrors.yml
+  when: hardening_apt_mirrors
+  tags: [apt_mirrors]
+
+- name: Remove unwanted apt packages
+  ansible.builtin.import_tasks: packages_remove.yml
+  when: hardening_remove_packages
+  tags: [packages_remove]
+
+- name: Disable services
+  ansible.builtin.import_tasks: services.yml
+  when: hardening_disable_services
+  tags: [services]
+
+- name: Disable dbus services
+  ansible.builtin.import_tasks: dbus.yml
+  when: hardening_dbus
+  tags: [dbus]
+
+- name: Blacklist modules
+  ansible.builtin.import_tasks: modules_blacklist.yml
+  when: hardening_blacklist_modules
+  tags: [modules_blacklist]
+
+- name: Set limits
+  ansible.builtin.import_tasks: limits.yml
+  when: hardening_limits
+  tags: [limits]
+
+- name: Set sysctl config
+  ansible.builtin.import_tasks: sysctl.yml
+  when: hardening_sysctl
+  tags: [sysctl]
+
+# ---------------------------------------------------------------------------
+# step 2 - packages / custom security service
+# ---------------------------------------------------------------------------
+
+- name: Install packages
+  ansible.builtin.import_tasks: packages_install.yml
+  when: hardening_install_packages
+  tags: [packages_install]
+
+- name: Enable custom security service
+  ansible.builtin.import_tasks: custom_security.yml
+  when: hardening_custom_security
+  tags: [custom_security]

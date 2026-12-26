@@ -1,0 +1,19 @@
+---
+# Default managed WiFi (false)
+netplan_wifi: false
+
+# Netplan configuration filename and renderer
+netplan_wifi_config_file: /etc/netplan/99-wifi-config.yaml
+netplan_wifi_renderer: NetworkManager
+
+# Force DNS settings (ignores DHCP DNS and uses localhost)
+netplan_wifi_dhcp4_use_dns: false
+netplan_wifi_dhcp6_use_dns: false
+netplan_wifi_nameservers:
+  - 127.0.0.1
+
+# Optional search domains
+netplan_wifi_search_domains: []
+
+# WiFi interface definitions
+netplan_wifi_interfaces: []

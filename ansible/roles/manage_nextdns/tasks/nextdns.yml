@@ -1,0 +1,34 @@
+---
+# install dnscrypt proxy, harden dns settings
+
+- name: Install nsswitch config (local resolving via systemd-resolved)
+  ansible.builtin.copy:
+    src: nsswitch.conf
+    dest: /etc/nsswitch.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure systemd-resolved to use local dnscrypt-proxy
+  ansible.builtin.copy:
+    src: resolved.conf
+    dest: /etc/systemd/resolved.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart systemd-resolved
+
+- name: Configure dnscrypt-proxy for NextDNS
+  ansible.builtin.template:
+    src: dnscrypt-proxy.toml.j2
+    dest: /etc/dnscrypt-proxy/dnscrypt-proxy.toml
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart dnscrypt-proxy
+
+- name: Disable and mask dnscrypt-proxy-resolvconf service
+  ansible.builtin.systemd_service:
+    name: dnscrypt-proxy-resolvconf.service
+    enabled: false
+    masked: true

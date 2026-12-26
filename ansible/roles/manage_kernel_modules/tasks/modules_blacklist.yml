@@ -1,0 +1,24 @@
+- name: Remove ancient printer local modules
+  ansible.builtin.file:
+    path: /etc/modules-load.d/cups-filters.conf
+    state: absent
+
+- name: Deploy host-based kernel module blacklist
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/blacklist-hostbased.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible - Do not edit manually
+      {% for module in disable_kmods | default([]) | unique %}
+      blacklist {{ module }}
+      install {{ module }} /bin/false
+      {% endfor %}
+  register: modprobe_blacklist
+
+- name: Update initramfs when blacklist changes
+  ansible.builtin.command: update-initramfs -u
+  when:
+    - modprobe_blacklist.changed
+  changed_when: true

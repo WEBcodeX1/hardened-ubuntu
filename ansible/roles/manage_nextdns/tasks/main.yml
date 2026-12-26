@@ -1,0 +1,16 @@
+---
+# tasks file for manage_bextdns
+
+# ---------------------------------------------------------------------------
+# secure DNS
+# ---------------------------------------------------------------------------
+
+- name: Set static nextdns addresses
+  ansible.builtin.import_tasks: nextdns_hosts.yml
+  when: hardening_dns_static_hosts
+  tags: [step2, dns, nextdns, hosts]
+
+- name: Install and configure secure DNS (dnscrypt-proxy / NextDNS)
+  ansible.builtin.import_tasks: nextdns.yml
+  when: hardening_dns
+  tags: [step2, dns, nextdns]

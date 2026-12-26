@@ -1,0 +1,102 @@
+all:
+  vars:
+    ansible_user: root
+    pwd_admin: $y$j9T$5JuhBInKKSZSDJMJcXrco/$eEz50XjED92nmV/o9X.muBt.0Z2Y79IWdoa2izCbS54
+    pwd_user: $y$j9T$5JuhBInKKSZSDJMJcXrco/$eEz50XjED92nmV/o9X.muBt.0Z2Y79IWdoa2izCbS54
+    WiFi_PSK: WifiPSK_should_be_Ansible_VaultManaged
+  children:
+    workstations_lan:
+      hosts:
+        workstation1.webcodex.localnet:
+          INSTALL_STATUS: baseinstall_pending
+          users_list:
+          - name: administrator
+            comment: Administrator
+            groups:
+            - sudo
+            sudo: true
+            password: '{{ pwd_admin }}'
+            update_password: always
+          - name: user1
+            comment: Test User
+            groups:
+            - docker
+            sudo: false
+            password: '{{ pwd_user }}'
+          hardening_users:
+          - administrator
+          - user1
+          disable_kmods:
+          - gameport
+          - binfmt_misc
+          - serio_raw
+          - ppdev
+          - parport
+          - input_leds
+          - ip6_udp_tunnel
+          - udp_tunnel
+          - vxlan
+          - overlay
+          - autofs4
+          load_kmods:
+          - veth
+          - nf_conntrack_netlink
+          - xt_nat
+          - xt_tcpudb
+          - xt_conntrack
+          - iptable_nat
+          netplan: true
+          netplan_interfaces:
+          - interface: eth0
+            macaddress: 12:34:56:78:9a:bc
+            mtu: 9000
+            dhcp4: true
+            dhcp6: false
+          chrony_rtcsync: true
+        workstation2.webcodex.localnet:
+          INSTALL_STATUS: baseinstall_pending
+          users_list:
+          - name: user1
+            state: absent
+            remove_home: true
+          - name: administrator
+            comment: Administrator
+            groups:
+            - sudo
+            sudo: true
+            password: '{{ pwd_admin }}'
+            update_password: always
+          hardening_users:
+          - administrator
+          disable_kmods:
+          - gameport
+          - binfmt_misc
+          - serio_raw
+          - parport
+          - ppdev
+          - input_leds
+          - autofs4
+          load_kmods:
+          - ccm
+          - cmac
+          netplan: true
+          netplan_interfaces:
+          - interface: eth0
+            macaddress: 01:02:03:04:05:06
+            mtu: 1500
+            dhcp4: true
+            dhcp6: false
+            dhcp4_overrides:
+              route_metric: 610
+          netplan_wifi: true
+          netplan_wifi_interfaces:
+          - interface: wlan0
+            macaddress: 23:45:67:89:ab:cd
+            access_points:
+            - ssid: AWESOME_WIFI
+              password: '{{ WiFi_PSK }}'
+            dhcp4_overrides:
+              route_metric: 90
+              use_dns: false
+          hardening_dns: true
+          chrony_rtcsync: true

@@ -1,0 +1,14 @@
+---
+# defaults file for manage_nextdns
+
+# ---------------------------------------------------------------------------
+# Feature toggles
+# ---------------------------------------------------------------------------
+hardening_dns: false
+hardening_dns_static_hosts: true
+
+# ---------------------------------------------------------------------------
+# NextDNS (NEXTDNS_ID / NEXTDNS_STAMP)
+# ---------------------------------------------------------------------------
+hardening_nextdns_id: '735daf'
+hardening_nextdns_stamp: 'AgEAAAAAAAAAAAAOZG5zLm5leHRkbnMuaW8HLzczNWRhZg'

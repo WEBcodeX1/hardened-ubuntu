@@ -1,0 +1,52 @@
+---
+- name: Ensure NetworkManager use local (dnscrypt-proxy) DNS
+  ansible.builtin.copy:
+    src: networkmanager-global-dns.conf
+    dest: /etc/NetworkManager/conf.d/10-global-dns.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Disable NetworkManager conflicting online check on non-internet (e.g. management interfaces)
+  ansible.builtin.copy:
+    src: networkmanager-disable-connectivity.conf
+    dest: /etc/NetworkManager/conf.d/20-disable-connectivity.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Disable NetworkManager WiFi Peer2Peer
+  ansible.builtin.copy:
+    src: networkmanager-disable-wifi-p2p.conf
+    dest: /etc/NetworkManager/conf.d/20-disable-wifi-p2p.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Disable NetworkManager global autoconfiguration
+  ansible.builtin.copy:
+    src: networkmanager-disable-autoconf.conf
+    dest: /etc/NetworkManager/conf.d/99-disable-autoconf.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure required WiFi packages are installed (for networkd renderer)
+  ansible.builtin.apt:
+    name: wpasupplicant
+    state: present
+    update_cache: true
+  when: netplan_wifi_renderer == 'networkd'
+  become: true
+
+- name: Deploy Netplan WiFi configuration
+  ansible.builtin.template:
+    src: 99-wifi-netplan.yaml.j2
+    dest: "{{ netplan_wifi_config_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Apply Netplan configuration
+  when: netplan_wifi_interfaces | length > 0
+  become: true

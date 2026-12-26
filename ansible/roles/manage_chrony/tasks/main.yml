@@ -1,0 +1,45 @@
+---
+- name: Ensure chrony package is installed
+  ansible.builtin.package:
+    name: chrony
+    state: present
+
+- name: Ensure networkd-dispatcher configured.d dir exists
+  ansible.builtin.file:
+    path: /etc/networkd-dispatcher/configured.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enable networkd-dispatcher correct NTP server export (on-hook) to configured.d
+  ansible.builtin.copy:
+    src: dhcpcd-chrony-on-hook.sh
+    dest: /etc/networkd-dispatcher/configured.d/20-chrony-dhcp
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enable networkd-dispatcher correct NTP server export (off-hook) to off.d
+  ansible.builtin.copy:
+    src: dhcpcd-chrony-off-hook.sh
+    dest: /etc/networkd-dispatcher/off.d/20-chrony-dhcp
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy chrony configuration from template
+  ansible.builtin.template:
+    src: templates/chrony.config.j2
+    dest: "{{ chrony_conf_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  notify: Restart chronyd
+
+- name: Ensure chrony service is enabled and running
+  ansible.builtin.service:
+    name: "{{ chrony_service_name }}"
+    state: started
+    enabled: true

@@ -1,0 +1,45 @@
+---
+- name: Mask proc-sys-fs-binfmt_misc.automount
+  ansible.builtin.command:
+    cmd: systemctl mask proc-sys-fs-binfmt_misc.automount
+
+- name: Mask snap.prompting-client.daemon.service
+  ansible.builtin.command:
+    cmd: systemctl --user mask snap.prompting-client.daemon.service
+
+- name: Mask snapd.session-agent.socket
+  ansible.builtin.command:
+    cmd: systemctl --user mask snapd.session-agent.socket
+
+- name: Mask snap.firmware-updater.firmware-notifier.timer
+  ansible.builtin.command:
+    cmd: systemctl --user mask snap.firmware-updater.firmware-notifier.timer
+
+- name: Mask snap.snapd-desktop-integration.snapd-desktop-integration.service
+  ansible.builtin.command:
+    cmd: systemctl -a --user mask snap.snapd-desktop-integration.snapd-desktop-integration.service
+
+- name: Disable MOTD timer
+  ansible.builtin.command:
+    cmd: systemctl disable motd-news.timer
+
+- name: Mask MOTD timer
+  ansible.builtin.command:
+    cmd: systemctl mask motd-news.timer
+
+- name: Disable fwupd-refresh timer
+  ansible.builtin.command:
+    cmd: systemctl disable fwupd-refresh.timer
+
+- name: Mask fwupd-refresh timer
+  ansible.builtin.command:
+    cmd: systemctl mask fwupd-refresh.timer
+
+- name: Mask firmware-updater.firmware-notifier
+  ansible.builtin.command:
+    cmd: systemctl mask firmware-updater.firmware-notifier
+
+- name: Disable Gnome Shell Extensions
+  ansible.builtin.script:
+    cmd: ./files/disable-gnome-shell-extensions.sh
+    executable: /bin/sh
