@@ -1,0 +1,127 @@
+---
+# defaults file for hardened_ubuntu_base
+
+# ---------------------------------------------------------------------------
+# Feature toggles (step 1 - base hardening)
+# ---------------------------------------------------------------------------
+hardening_apt_mirrors: true
+hardening_remove_packages: true
+hardening_disable_services: true
+hardening_dbus: true
+hardening_blacklist_modules: true
+hardening_limits: true
+hardening_sysctl: true
+hardening_grub: true
+
+# ---------------------------------------------------------------------------
+# Feature toggles (step 2 - packages / services)
+# ---------------------------------------------------------------------------
+hardening_install_packages: true
+hardening_custom_security: true
+
+# ---------------------------------------------------------------------------
+# Repository mirror
+# ---------------------------------------------------------------------------
+hardening_mirror_address: "https://archive.ubuntu.com/ubuntu"
+hardening_mirror_security_address: "https://security.ubuntu.com/ubuntu"
+
+# ---------------------------------------------------------------------------
+# Kernel (KERNEL_DOMAIN_NAME)
+# ---------------------------------------------------------------------------
+hardening_kernel_domain_name: "webcodex.localnet"
+
+# ---------------------------------------------------------------------------
+# Packages removed
+# ---------------------------------------------------------------------------
+hardening_packages_remove:
+  - avahi-daemon
+  - bluez
+  - bluez-cups
+  - bluez-obexd
+  - gnome-initial-setup
+  - ubuntu-insights
+  - ubuntu-report
+  - fwupd
+  - unattended-upgrades
+  - speech-dispatcher
+  - ufw
+  - whoopsie
+  - update-notifier
+
+# ---------------------------------------------------------------------------
+# Systemd units disabled
+# ---------------------------------------------------------------------------
+hardening_services_disable:
+  - snapd.autoimport.service
+  - snapd.service
+  - snapd.socket
+  - snapd.apparmor.service
+  - snapd.seeded.service
+  - snapd.recovery-chooser-trigger.service
+  - snapd.system-shutdown.service
+  - snapd.core-fixup.service
+  - kdump-tools.service
+  - apport.service
+  - snapd.snap-repair.timer
+  - apt-daily-upgrade.timer
+  - update-notifier-download.timer
+  - update-notifier-motd.timer
+  - apt-daily.timer
+
+# ---------------------------------------------------------------------------
+# Systemd units masked
+# ---------------------------------------------------------------------------
+hardening_services_mask:
+  - bolt.service
+  - apt-daily.service
+  - fwupd.service
+  - fwupd-refresh.timer
+  - ubuntu-advantage-desktop-daemon.service
+  - sys-kernel-debug.mount
+  - sys-kernel-tracing.mount
+  - systemd-hibernate-clear.service
+  - systemd-hibernate-resume.service
+  - systemd-suspend-then-hibernate.service
+  - sleep.target
+  - suspend.target
+  - hibernate.target
+  - hybrid-sleep.target
+  - suspend-then-hibernate.target
+
+# ---------------------------------------------------------------------------
+# D-Bus services disabled
+# ---------------------------------------------------------------------------
+hardening_dbus_services_disable:
+  - com.feralinteractive.GameMode
+  - io.snapcraft.Launcher
+  - io.snapcraft.SessionAgent
+  - io.snapcraft.Settings
+  - org.freedesktop.portal.Tracker
+  - org.gnome.OnlineAccounts
+  - org.gnome.Shell.Screencast
+  - org.gtk.vfs.GPhoto2VolumeMonitor
+  - org.gtk.vfs.GoaVolumeMonitor
+  - org.gtk.vfs.AfcVolumeMonitor
+
+# ---------------------------------------------------------------------------
+# Distribution sysctl configs
+# ---------------------------------------------------------------------------
+hardening_sysctl_files:
+  - 10-coredump-debian.conf
+  - 50-default.conf
+  - 55-network-security.conf
+  - 55-ptrace.conf
+  - 55-magic-sysrq.conf
+
+# ---------------------------------------------------------------------------
+# Global Packages
+# ---------------------------------------------------------------------------
+hardening_packages_install:
+  - aptitude
+  - intel-microcode
+  - vim
+  - net-tools
+  - kate
+  - xterm
+  - foot
+  - usbguard
