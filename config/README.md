@@ -1,9 +1,12 @@
 # ISO Template Configuration Parameters
 
-Installation parameters for a single template are managed in `./template/config.sh`.
+Installation parameters for a template are managed in `./config/<template>/config.sh`.
 
 Configurable parameters:
 
+- [ANSIBLE_INSTALL](#ansible_install)
+- [DEPLOY_SSH_KEYS](#deploy_ssh_keys)
+- [HOST_NAME](#host_name)
 - [NET_IF_NAME](#net_if_name)
 - [NET_IF_MACADDRESS](#net_if_macaddress)
 - [NET_IF_MTU](#net_if_mtu)
@@ -17,6 +20,43 @@ Configurable parameters:
 - [KERNEL_DOMAIN_NAME](#kernel_domain_name)
 - [USER_IDS](#user_ids)
 - [MIRROR_ADDRESS](#mirror_address)
+- [MIRROR_SECURITY_ADDRESS](#mirror_security_address)
+
+---
+
+## ANSIBLE_INSTALL
+
+Selects the Ansible installation mode when set to `"true"`. This mode installs and enables SSH during installation so the system can be managed by Ansible afterward. When unset, the installer uses its other installation-mode settings.
+
+**Example:**
+
+```sh
+ANSIBLE_INSTALL="true"
+```
+
+---
+
+## DEPLOY_SSH_KEYS
+
+A space-separated list of users whose public SSH keys should be deployed to their `authorized_keys` files. Each listed user's key must be present in the template's `ssh-keys/` directory as `sshkey-<user>.pub`.
+
+**Example:**
+
+```sh
+DEPLOY_SSH_KEYS="root administrator"
+```
+
+---
+
+## HOST_NAME
+
+The hostname associated with the install template. The current Ansible hostname task uses `inventory_hostname` to set the system hostname; setting `HOST_NAME` alone does not change it.
+
+**Example:**
+
+```sh
+HOST_NAME="workstation1"
+```
 
 ---
 
@@ -230,4 +270,16 @@ Used by `patch-ubuntu-mirrors-https.sh` after converting the sources file to HTT
 
 ```sh
 MIRROR_ADDRESS="https://mirror.example.com/ubuntu"
+```
+
+---
+
+## MIRROR_SECURITY_ADDRESS
+
+The apt security repository mirror URL used to replace the default `security.ubuntu.com` address in `/etc/apt/sources.list.d/ubuntu.sources`. This is typically configured alongside `MIRROR_ADDRESS` when using a local or regional mirror.
+
+**Example:**
+
+```sh
+MIRROR_SECURITY_ADDRESS="https://security-mirror.example.com/ubuntu"
 ```
