@@ -20,4 +20,7 @@ if [ -e "${CONFIG_PATH}" ]; then
     cp ${CONFIG_PATH}/config.sh ../installer/
     # Copy apt user install script
     cp ${CONFIG_PATH}/apt-install-user.sh ../installer/
+    # Set dynamic grub installer cmd line
+    . ${CONFIG_PATH}/config.sh
+    . ./autoinstall-config.sh
 fi
