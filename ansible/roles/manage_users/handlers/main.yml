@@ -1,0 +1,10 @@
+---
+# handlers file for manage_users
+
+- name: Update dconf database
+  ansible.builtin.command:
+    cmd: dconf update
+
+- name: Reload sysctl
+  ansible.builtin.command:
+    cmd: sysctl --system

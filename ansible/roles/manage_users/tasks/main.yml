@@ -1,0 +1,14 @@
+---
+# tasks file for manage_users
+
+- name: Disable base services
+  ansible.builtin.import_tasks: disable_services.yml
+  tags: [disable_services]
+
+- name: Manage users
+  ansible.builtin.import_tasks: manage_users.yml
+  tags: [manage_users]
+
+- name: Harden users
+  ansible.builtin.import_tasks: harden_users.yml
+  tags: [harden_users]
