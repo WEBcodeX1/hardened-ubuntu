@@ -15,6 +15,7 @@ chmod 500 /usr/local/bin/set-custom-security.sh
 
 # copy service script to systemd
 cp ./systemd-custom-security.service /etc/systemd/system/custom-security.service
+chmod 644 /etc/systemd/system/custom-security.service
 
 # enable service
 systemctl enable custom-security

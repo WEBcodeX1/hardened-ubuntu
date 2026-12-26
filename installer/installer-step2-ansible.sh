@@ -1,11 +1,13 @@
 #!/bin/sh
 
+# Wait until mirror reachable
+./wait-mirror.sh
+
 # Update / upgrade apt
 apt-get update -y
 apt-get upgrade -y
 
 # Install openssh-server, ansible
-apt-get install -qy ansible
 apt-get install -qy openssh-server
 
 # Allow passwordless (public-key-based) root login

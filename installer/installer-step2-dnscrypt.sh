@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# Wait until mirror reachable
+./wait-mirror.sh
+
 # Export config to current env
 . ./config.sh
 
@@ -8,9 +11,6 @@
 
 # Install dnscrypt-proxy, libnss-resolve
 . ./apt-install-dnscrypt.sh
-
-# Append dns dhcp-override to netplan
-cat ./netplan-dns-override-part.yaml >> /etc/netplan/02-net-if-config.yaml
 
 # Prepare reboot
 ./prepare-reboot.sh step2
