@@ -1,0 +1,12 @@
+- name: Deploy host-based modules loaded on boot
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/hostbased.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by Ansible - Do not edit manually
+      {% for module in load_kmods | default([]) | unique | sort %}
+      {{ module }}
+      {% endfor %}
+  register: modules_load_boot

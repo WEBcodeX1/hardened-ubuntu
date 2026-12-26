@@ -1,0 +1,10 @@
+---
+# tasks file for manage_kernel_modules
+
+- name: Blacklist host based kernel modules
+  ansible.builtin.import_tasks: modules_blacklist.yml
+  tags: [kernel_modules, blacklist_modules, blacklist]
+
+- name: Modules load host based kernel modules at boot
+  ansible.builtin.import_tasks: modules_load.yml
+  tags: [kernel_modules, load_modules]
