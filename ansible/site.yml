@@ -1,18 +1,17 @@
 ---
 # Hardened Ubuntu 26.04 LTS workstation playbook
-#
-# Usage:
-#   ansible-playbook -i inventory/hosts site.yml
-#
-# Run a single step (mirrors the original installer-step scripts):
-#   ansible-playbook -i inventory/hosts site.yml --tags step1
-#
-# Dry-run / compliance audit:
-#   ansible-playbook -i inventory/hosts site.yml --check --diff
 
 - name: Harden Ubuntu 26.04 LTS workstations
-  hosts: hardened_workstations
+  hosts: carlsberg_lan
   become: true
+  strategy: free
 
   roles:
-    - hardened_ubuntu
+    - hardened_ubuntu_wait_baseinstall
+    - manage_hostname
+    - manage_kernel_modules
+    - manage_users
+    - manage_chrony
+    - manage_network
+    - manage_wifi
+    - manage_firefox
