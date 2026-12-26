@@ -1,0 +1,11 @@
+---
+- name: Deploy Netplan configuration
+  ansible.builtin.template:
+    src: 02-netconfig-netplan.yaml.j2
+    dest: "{{ netplan_config_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Apply Netplan configuration
+  when: netplan_interfaces | length > 0
+  become: true

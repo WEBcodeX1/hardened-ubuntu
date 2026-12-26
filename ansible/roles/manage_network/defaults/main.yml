@@ -1,0 +1,14 @@
+---
+# Default netplan managed (false)
+netplan: false
+
+# Netplan configuration filename and renderer
+netplan_config_file: /etc/netplan/02-net-if-config.yaml
+netplan_renderer: networkd
+
+# DHCP server settings
+netplan_dhcp4: true
+netplan_dhcp6: false
+
+# interface definitions
+netplan_interfaces: []

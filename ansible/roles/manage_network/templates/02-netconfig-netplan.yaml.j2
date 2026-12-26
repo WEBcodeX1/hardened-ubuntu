@@ -1,0 +1,62 @@
+# Managed by Ansible - Do not edit manually
+network:
+  version: 2
+  renderer: {{ netplan_renderer }}
+{% if netplan_interfaces | length > 0 %}
+  ethernets:
+{% for item in netplan_interfaces %}
+    {{ item.interface }}:
+      renderer: {{ item.renderer | default(netplan_renderer) }}
+{% if item.macaddress is defined %}
+      match:
+        macaddress: {{ item.macaddress }}
+      set-name: {{ item.interface }}
+{% endif %}
+{% if item.mtu is defined %}
+      mtu: {{ item.mtu }}
+{% endif %}
+      dhcp4: {{ 'yes' if (item.dhcp4 | default(netplan_dhcp4) | bool) else 'no' }}
+{% if item.dhcp4_overrides is defined %}
+      dhcp4-overrides:
+{% if item.dhcp4_overrides.use_dns is defined %}
+        use-dns: {{ 'yes' if (item.dhcp4_overrides.use_dns | bool) else 'no' }}
+{% endif %}
+{% if item.dhcp4_overrides.route_metric is defined %}
+        route-metric: {{ item.dhcp4_overrides.route_metric | int }}
+{% endif %}
+{% if item.dhcp4_overrides.use_routes is defined %}
+        use-routes: {{ 'yes' if (item.dhcp4_overrides.use_routes | bool) else 'no' }}
+{% endif %}
+{% endif %}
+      dhcp6: {{ 'yes' if (item.dhcp6 | default(netplan_dhcp6) | bool) else 'no' }}
+{% if item.dhcp6_overrides is defined and item.dhcp6_overrides | length > 0 %}
+      dhcp6-overrides:
+{% if item.dhcp6_overrides.use_dns is defined %}
+        use-dns: {{ 'yes' if (item.dhcp6_overrides.use_dns | bool) else 'no' }}
+{% endif %}
+{% if item.dhcp6_overrides.route_metric is defined %}
+        route-metric: {{ item.dhcp6_overrides.route_metric | int }}
+{% endif %}
+{% if item.dhcp6_overrides.use_routes is defined %}
+        use-routes: {{ 'yes' if (item.dhcp6_overrides.use_routes | bool) else 'no' }}
+{% endif %}
+{% endif %}
+{% if item.addresses is defined %}
+      addresses:
+{% for addr in item.addresses %}
+        - {{ addr }}
+{% endfor %}
+{% endif %}
+{% if item.routes is defined %}
+      routes:
+        {{ item.routes | to_nice_yaml(indent=2) | indent(8, false) | trim }}
+{% endif %}
+{% if item.nameservers is defined %}
+      nameservers:
+        {{ item.nameservers | to_nice_yaml(indent=2) | indent(8, false) | trim }}
+{% endif %}
+{% if item.optional is defined %}
+      optional: {{ 'yes' if (item.optional | bool) else 'no' }}
+{% endif %}
+{% endfor %}
+{% endif %}
