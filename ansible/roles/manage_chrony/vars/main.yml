@@ -1,0 +1,17 @@
+---
+# OS-specific defaults (auto-selected below, override if needed)
+chrony_conf_path: /etc/chrony/chrony.conf
+chrony_service_name: chrony
+chrony_driftfile: /var/lib/chrony/chrony.drift
+chrony_keyfile: /etc/chrony/chrony.keys
+chrony_dhcp_sourcedir: /run/chrony-dhcp
+
+# Used when chrony_ntp_mode is "static" or "both"
+chrony_static_servers:
+  - address: ptbtime1.ptb.de
+    options: iburst
+  - address: ptbtime2.ptb.de
+    options: iburst
+chrony_static_pools:
+  - address: de.pool.ntp.org
+    options: iburst

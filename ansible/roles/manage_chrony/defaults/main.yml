@@ -1,0 +1,17 @@
+---
+# defaults file for manage_chrony
+
+# ---------------------------------------------------------------------------
+# Feature toggles
+# ---------------------------------------------------------------------------
+chrony_rtcsync: false
+chrony_makestep_enabled: true
+chrony_makestep_threshold: 1.0
+chrony_makestep_limit: 3
+chrony_ntp_mode: dhcp
+
+# ---------------------------------------------------------------------------
+# Extra options
+# ---------------------------------------------------------------------------
+chrony_extra_options:
+    - "logdir /var/log/chrony"

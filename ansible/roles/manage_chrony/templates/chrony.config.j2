@@ -1,0 +1,37 @@
+# Managed by Ansible - Do not edit manually
+
+{% if chrony_ntp_mode in ['static', 'both'] %}
+# Static NTP servers
+{% for server in chrony_static_servers %}
+server {{ server.address }} {{ server.options | default('iburst') }}
+{% endfor %}
+
+# Static NTP pools
+{% for pool in chrony_static_pools %}
+pool {{ pool.address }} {{ pool.options | default('iburst') }}
+{% endfor %}
+{% endif %}
+
+{% if chrony_ntp_mode in ['dhcp', 'both'] %}
+# Load NTP servers provided via DHCP
+sourcedir {{ chrony_dhcp_sourcedir }}
+{% endif %}
+
+# Drift & key files
+driftfile {{ chrony_driftfile }}
+{% if chrony_keyfile | length > 0 %}
+keyfile {{ chrony_keyfile }}
+{% endif %}
+
+# System clock stepping & RTC sync
+{% if chrony_makestep_enabled %}
+makestep {{ chrony_makestep_threshold }} {{ chrony_makestep_limit }}
+{% endif %}
+{% if chrony_rtcsync %}
+rtcsync
+{% endif %}
+
+# Optional extra directives (e.g. allow, bindcmdaddress, logdir)
+{% for line in chrony_extra_options %}
+{{ line }}
+{% endfor %}
