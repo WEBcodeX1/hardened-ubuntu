@@ -1,0 +1,41 @@
+---
+- name: Wait for SSH connection to become reachable/usable
+  ansible.builtin.wait_for_connection:
+    connect_timeout: 5
+    sleep: "{{ wait_for_host_sleep }}"
+    delay: "{{ wait_for_host_delay }}"
+    timeout: "{{ wait_for_host_timeout }}"
+
+- name: Wait for last base installer file exists
+  ansible.builtin.wait_for:
+    path: "/opt/hardening/installer-step4.done"
+    state: present
+    sleep: "{{ wait_for_host_sleep }}"
+    timeout: "{{ wait_for_host_timeout }}"
+
+- name: Gather system facts now that hosts are online
+  ansible.builtin.setup:
+
+- name: Update INSTALL_STATUS in inventory.yml
+  block:
+    - name: Set status to success
+      ansible.builtin.set_fact:
+        current_install_status: baseinstall_success
+
+  rescue:
+    - name: Set status to failed
+      ansible.builtin.set_fact:
+        current_install_status: baseinstall_failed
+
+  always:
+    - name: Update INSTALL_STATUS in inventory.yml for {{ inventory_hostname }}
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ playbook_dir }}/python/update-ansible-host-status.py"
+          - "{{ inventory_file }}"
+          - "{{ inventory_hostname }}"
+          - "{{ current_install_status }}"
+      delegate_to: localhost
+      become: false
+      throttle: 1
