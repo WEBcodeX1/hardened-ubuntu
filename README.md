@@ -19,6 +19,14 @@ Supported installation modes:
 * **Local Mirror Installation:** No dnscrypt-proxy setup at all.
 * **Direct Internet:** dnscrypt-proxy setup is included out of the box (old behavior).
 
+Simple installation steps:
+
+1. Configure local DHCP/DNS (Static MAC-to-IPv4 reservation)
+2. Create minimal hardened-ubuntu config template, activate config
+3. Build bootable ISO with `/scripts/mkiso.sh` (see `/iso/README.md`)
+4. Insert USB into bare metal (or attach `.iso` to VM) and boot
+5. Run Ansible playbook, which waits and continues seamlessly
+
 ## Background & Security Rationale
 
 Transmitting DNS traffic unencrypted over the internet represents a significant security vulnerability.
@@ -185,33 +193,33 @@ vim config.sh
 Configure the following parameters:
 
 ```bash
-# repository mirror
+# Repository mirror
 export MIRROR_ADDRESS="https://archive.ubuntu.com/ubuntu"
 
-# network interface configuration
+# Network interface configuration
 export NET_IF_NAME="enp2s0"                  # NIC name
 export NET_IF_MACADDRESS="12:34:56:78:9a:9b" # interface MAC
 export NET_IF_MTU="9000"                     # MTU size
 
-# netplan wifi (leave empty to skip WiFi configuration)
+# Netplan wifi (leave empty to skip WiFi configuration)
 export NET_WIFI_IF_NAME="wlp0s20f3"          # WiFi interface name
 export NET_WIFI_AUTH_SSID="Wifi-SSID"        # WiFi SSID
 export NET_WIFI_AUTH_PASS="Wifi-Password"    # WiFi passphrase
 
-# chronyd NTP server (optional)
+# Chronyd NTP server (optional)
 export NET_NTP_STATIC_SERVER="192.168.1.1"   # static NTP server IP
 
-# grub kernel command line options (optional)
+# Grub kernel command line options (optional)
 export GRUB_KERNEL_CMDLINE="i915.enable_dc=0 i915.enable_psr=0 intel_idle.max_cstate=1"
 
 # NextDNS configuration
 export NEXTDNS_ID="a1b2c3"                   # NextDNS configuration ID
 export NEXTDNS_STAMP="Base64Hash"            # SDNS stamp
 
-# kernel configuration
+# Kernel configuration
 export KERNEL_DOMAIN_NAME="domain.name"      # kernel domain name
 
-# system users (must exist in autoinstall.yaml, space-separated)
+# System users (must exist in autoinstall.yaml, space-separated)
 export USER_IDS="administrator user1"
 ```
 
