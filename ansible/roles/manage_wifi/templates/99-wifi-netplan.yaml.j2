@@ -1,0 +1,59 @@
+# Managed by Ansible - Do not edit manually
+network:
+  version: 2
+  renderer: {{ netplan_wifi_renderer }}
+  wifis:
+{% for wifi in netplan_wifi_interfaces %}
+    {{ wifi.interface }}:
+{% if wifi.macaddress is defined %}
+      match:
+        macaddress: {{ wifi.macaddress }}
+      set-name: {{ wifi.interface }}
+{% endif %}
+      dhcp4: {{ wifi.dhcp4 | default(true) | bool | lower }}
+      dhcp6: {{ wifi.dhcp6 | default(false) | bool | lower }}
+      optional: {{ wifi.optional | default(true) | bool | lower }}
+{% if wifi.dhcp4_overrides is defined %}
+      dhcp4-overrides:
+{% if wifi.dhcp4_overrides.use_dns is defined %}
+        use-dns: {{ wifi.dhcp4_overrides.use_dns | bool | lower }}
+{% endif %}
+{% if wifi.dhcp4_overrides.route_metric is defined %}
+        route-metric: {{ wifi.dhcp4_overrides.route_metric | int }}
+{% endif %}
+{% if wifi.dhcp4_overrides.use_routes is defined %}
+        use-routes: {{ wifi.dhcp4_overrides.use_routes | bool | lower }}
+{% endif %}
+{% endif %}
+{% if wifi.dhcp6_overrides is defined %}
+      dhcp6-overrides:
+{% if wifi.dhcp6_overrides.use_dns is defined %}
+        use-dns: {{ wifi.dhcp6_overrides.use_routes | bool | lower }}
+{% endif %}
+{% if wifi.dhcp6_overrides.route_metric is defined %}
+        route-metric: {{ wifi.dhcp6_overrides.route_metric | int }}
+{% endif %}
+{% if wifi.dhcp6_overrides.use_routes is defined %}
+        use-routes: {{ wifi.dhcp6_overrides.use_routes | bool | lower }}
+{% endif %}
+{% endif %}
+      nameservers:
+        addresses:
+{% for ns in netplan_wifi_nameservers %}
+          - {{ ns }}
+{% endfor %}
+{% if netplan_wifi_search_domains | default([]) | length > 0 %}
+        search:
+{% for domain in netplan_wifi_search_domains %}
+          - {{ domain }}
+{% endfor %}
+{% endif %}
+      access-points:
+{% for ap in wifi.access_points %}
+        "{{ ap.ssid }}":
+          password: "{{ ap.password }}"
+{% if ap.hidden | default(false) | bool %}
+          hidden: true
+{% endif %}
+{% endfor %}
+{% endfor %}

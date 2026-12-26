@@ -1,0 +1,38 @@
+# Managed by Ansible - Do not edit manually
+network:
+  version: 2
+  renderer: {{ netplan_wifi_renderer }}
+  wifis:
+{% for wifi in netplan_wifi_interfaces %}
+    {{ wifi.interface }}:
+      dhcp4: {{ wifi.dhcp4 | default(true) | bool | lower }}
+      dhcp6: {{ wifi.dhcp6 | default(false) | bool | lower }}
+      optional: {{ wifi.optional | default(true) | bool | lower }}
+{% if wifi.dhcp4 | default(true) | bool %}
+      dhcp4-overrides:
+        use-dns: {{ netplan_wifi_dhcp4_use_dns | bool | lower }}
+{% endif %}
+{% if wifi.dhcp6 | default(false) | bool %}
+      dhcp6-overrides:
+        use-dns: {{ netplan_wifi_dhcp6_use_dns | bool | lower }}
+{% endif %}
+      nameservers:
+        addresses:
+{% for ns in netplan_wifi_nameservers %}
+          - {{ ns }}
+{% endfor %}
+{% if netplan_wifi_search_domains | length > 0 %}
+        search:
+{% for domain in netplan_wifi_search_domains %}
+          - {{ domain }}
+{% endfor %}
+{% endif %}
+      access-points:
+{% for ap in wifi.access_points %}
+        "{{ ap.ssid }}":
+          password: "{{ ap.password }}"
+{% if ap.hidden | default(false) | bool %}
+          hidden: true
+{% endif %}
+{% endfor %}
+{% endfor %}
