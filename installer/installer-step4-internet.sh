@@ -12,5 +12,8 @@ if [ -n "${LOCAL_INSTALL}" ]; then
     . ./install-non-snapd-firefox.sh
 fi
 
+# Clear reboot crontab entry from previous installer step
+crontab -r 2>/dev/null || true
+
 # Set install status
 touch ./installer-step4.done
