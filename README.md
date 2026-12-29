@@ -113,17 +113,18 @@ The solution aims to achieve an optimal balance between usability and security.
 - Strict IOMMU hardening
 - Netplan-based network management
 - USB attack protection via USBGuard
-- Disabled multicast capabilities (including DNS resolution)
-- Disabled kernel debugging
-- Disabled core dumps
-- Blacklisted unnecessary kernel modules (e.g., Intel ME)
-- Firefox ESR from native repository (non-SNAP)
-- Complete SNAP and snapd removal
+- Disable multicast capabilities (including DNS resolution)
+- Disable kernel debugging
+- Disable core dumps
+- Blacklist unnecessary kernel modules (e.g., Intel ME)
+- Disable runtime kernel module loading
+- Firefox ESR from native repository (non-Snap)
+- Complete Snap and `snapd` removal
 - Global hardened Firefox configuration
-- Disabled automated unattended upgrades
-- Hardened global sysctl parameters
-- Disabled Thunderbolt
-- Disabled Internet Protocol version 6 (IPv6)
+- Disable automated unattended upgrades
+- Harden global `sysctl` parameters
+- Disable Thunderbolt
+- Disable Internet Protocol version 6 (IPv6)
 
 ## 2.2. Preserved Components
 
@@ -140,7 +141,7 @@ The solution aims to achieve an optimal balance between usability and security.
 - PXE server or USB boot media creator (such as `dd` or Rufus)
 - Local DHCP, DNS, and NTP services (preferably `dnsmasq` with DHCP option 42 configured)
 
-# 3. Secure DNS Configuration with NextDNS
+# 3. Secure DNS with NextDNS
 
 NextDNS represents a modern DNS security solution designed with privacy and security as primary considerations. It provides comprehensive DNS security with advanced filtering capabilities, including:
 
@@ -155,7 +156,7 @@ Hardened Ubuntu configures a single DNS-over-HTTPS (DoH) NextDNS endpoint for al
 - Active NextDNS account
 - Secure SDNS stamp (available from NextDNS account dashboard)
 
-## 3.2. Infrastructure Configuration
+## 3.2. Infrastructure
 
 To establish secure DNS infrastructure and prevent DNS-based attacks:
 
@@ -163,50 +164,43 @@ To establish secure DNS infrastructure and prevent DNS-based attacks:
 - Block unencrypted DNS queries to internal and external routers
 - Verify DoH requests are directed to correct IP addresses
 
-# 4. Installation Instructions
+# 4. Build Installer ISO
 
-This section provides step-by-step instructions for installing and configuring the hardened Ubuntu 26.04 LTS system.
-Since version `0.5` the following behavior has changed:
+This section provides step-by-step instructions for building and booting a single customized
+autoinstall ISO. Since version `0.5`, the following behavior has changed:
 
-- Base installation does **not** require manual interception / reboots anylonger.
-- Base installation scripts moved to `/installer`.
-- Most parts of the hardening installation process can also be triggered by integrated Ansible role.
-- Ansible is not bootstrap-capable, Hardened Ubuntu auto-installer 
+- The base installation now runs completely unattended, handling all required reboots automatically.
+- Base installation scripts have been moved to `/installer`.
+- Most parts of the hardening installation process can now also be triggered by integrated Ansible roles.
+- Because Ansible cannot bootstrap a bare-metal system on its own, the Hardened Ubuntu auto-installer handles the initial OS deployment and prepares the host for Ansible provisioning.
 
 ## 4.1. Overview
 
-The installation process consists of three main scripts that must be executed in sequence:
+With version `0.5`, the project's primary goals have shifted toward reliable, fast, parallel
+workstation installations—a standard practice in enterprise and carrier environments.
 
-1. **installer-step1.sh** - Initial system hardening (no network required)
-2. **System reboot** - Required to apply kernel and boot configurations
-3. **installer-step2.sh** - Network-dependent security components (requires network)
-4. **DNS verification** - Validate DNS-over-HTTPS functionality
-5. **installer-step3.sh** - Final package installation and user configuration
+Each logical group of installation steps has been ported into an Ansible role, some of which
+require internet access (e.g., Firefox-ESR and NextDNS). Review your network configuration carefully
+before running the playbooks, as misconfiguration can cause a network lockout. For example, the
+NextDNS role blocks all unencrypted outgoing DNS traffic; if your host is not multi-homed (with
+an internal DNS fallback) or uses invalid NextDNS credentials, it will lose DNS resolution and
+appear disconnected from the network.
 
-> [!WARNING]
-> **A system reboot is required after each installer step** (including after step 1).
-> Do not proceed to the next step without rebooting first.
+## 4.2. Templates
 
-## 4.2. Configure System Parameters
 
-**IMPORTANT:** Before running any installer scripts, you must configure your system-specific parameters in `/hardening/config.sh` on the installation media. For a full description of all available parameters, see [CONFIG.md](CONFIG.md).
 
-Edit the configuration file with your environment settings:
+## 4.3. System Parameters
 
-```bash
-# edit config.sh with your system configuration
-vim config.sh
-```
-
-Configure the following parameters:
 
 ```bash
 # Repository mirror
-export MIRROR_ADDRESS="https://archive.ubuntu.com/ubuntu"
+export MIRROR_ADDRESS="http://archive.your-mirror.localnet/ubuntu"
+export MIRROR_SECURITY_ADDRESS="http://security.your-mirror.localnet/ubuntu"
 
 # Network interface configuration
 export NET_IF_NAME="enp2s0"                  # NIC name
-export NET_IF_MACADDRESS="12:34:56:78:9a:9b" # interface MAC
+export NET_IF_MACADDRESS="12:34:56:78:9a:9b" # Interface MAC
 export NET_IF_MTU="9000"                     # MTU size
 
 # Netplan wifi (leave empty to skip WiFi configuration)
@@ -214,166 +208,32 @@ export NET_WIFI_IF_NAME="wlp0s20f3"          # WiFi interface name
 export NET_WIFI_AUTH_SSID="Wifi-SSID"        # WiFi SSID
 export NET_WIFI_AUTH_PASS="Wifi-Password"    # WiFi passphrase
 
-# Chronyd NTP server (optional)
-export NET_NTP_STATIC_SERVER="192.168.1.1"   # static NTP server IP
+# Chronyd NTP static server (installer period)
+export NET_NTP_STATIC_SERVER="192.168.1.1"   # Static NTP server IP
 
 # Grub kernel command line options (optional)
-export GRUB_KERNEL_CMDLINE="i915.enable_dc=0 i915.enable_psr=0 intel_idle.max_cstate=1"
+export GRUB_KERNEL_CMDLINE="ipv6.disable=1 iommu.strict=1"
 
 # NextDNS configuration
 export NEXTDNS_ID="a1b2c3"                   # NextDNS configuration ID
 export NEXTDNS_STAMP="Base64Hash"            # SDNS stamp
 
 # Kernel configuration
-export KERNEL_DOMAIN_NAME="domain.name"      # kernel domain name
+export HOST_NAME="host1"                     # Host name
+export KERNEL_DOMAIN_NAME="domain.name"      # Kernel domain name
 
 # System users (must exist in autoinstall.yaml, space-separated)
 export USER_IDS="administrator user1"
 ```
 
-**To find your network interface name:**
-```bash
-ip link show
-```
+## 4.4. Building the ISO
 
-**To find your network interface MAC address:**
-```bash
-ip link show <interface_name>
-```
 
-## 4.3. Initial System Hardening (No Network Required)
+# 5. Autoinstallation Internals
 
-The first installer script performs the initial hardening configuration. This script **must be executed without network access** to prevent potential security issues during configuration.
+## 5.1. Default Configuration
 
-**What it does:**
-- Patches Ubuntu mirror URLs to use HTTPS
-- Configures static NextDNS addresses in `/etc/hosts`
-- Sets up netplan network configuration
-- Removes unwanted packages (avahi, bluez, telemetry services, etc.)
-- Disables insecure system and D-Bus services
-- Blacklists unnecessary kernel modules
-- Configures system limits and sysctl parameters
-- Sets kernel command line parameters in GRUB
-
-**Execute the script:**
-
-```bash
-# clone or download the repository
-git clone https://github.com/WEBcodeX1/hardened-ubuntu.git
-cd hardened-ubuntu
-
-# make sure config.sh is properly configured (see chapter 4.2.)
-# run the first installer script as root
-sudo ./installer-step1.sh
-```
-
-**After completion, reboot the system:**
-
-```bash
-sudo reboot
-```
-
-> [!WARNING]
-> **After the step 1 reboot, wait approximately 2 minutes before logging in.**
-> The system requires time to complete asynchronous initialization tasks.
->
-> - **Log in as the sysadmin user first** before any other user account.
-> - **Each configured user (`USER_IDS`) must log in at least once** before proceeding to the
->   next installer step, so that per-user service settings and autostart configurations are
->   applied correctly on first login.
-
-## 4.4. Install Security Components (Network Required)
-
-After rebooting, the second installer script must be executed. This script **requires network access** and will install base security requirements.
-
-**What it does:**
-- Updates and upgrades system packages
-- Installs USBGuard for USB attack protection
-- Installs dnscrypt-proxy for DNS-over-HTTPS
-- Installs libnss-resolve for command-line DNS resolution
-- Configures systemd-resolved to use local dnscrypt-proxy
-- Configures dnscrypt-proxy with your NextDNS settings
-- Disables and masks the dnscrypt-proxy-resolvconf service
-
-**Execute the script:**
-
-```bash
-cd /opt/hardening/
-sudo ./installer-step2.sh
-```
-
-> [!WARNING]
-> **A system reboot is required after completing step 2** before proceeding to step 3.
-
-After installer-step2.sh completes, you **must verify** that DNS encryption is working correctly.
-
-**Check dnscrypt-proxy service status:**
-
-```bash
-systemctl status dnscrypt-proxy
-```
-
-The service should be **active (running)** and show no errors.
-
-**Verify DNS resolution is working:**
-
-```bash
-# test dns resolution
-nslookup github.com
-
-# check that dns queries are going through dnscrypt-proxy
-sudo journalctl -u dnscrypt-proxy -n 50
-```
-
-If the service is not running or shows errors, troubleshoot before proceeding to the next step.
-
-## 4.6. Install Packages and User Configuration
-
-The final installer script installs additional packages and applies user-based security settings.
-
-**What it does:**
-- Updates and upgrades all system packages
-- Installs essential packages (aptitude, intel-microcode, vim, kate, xterm, foot)
-- Installs development tools (docker.io, build-essential, debhelper, pbuilder, devscripts)
-- Installs applications (GIMP, OpenSC, VLC)
-- Installs Firefox ESR from Mozilla repository (non-SNAP version)
-- Applies global hardened Firefox configuration
-- Removes SNAP desktop applications and icons
-- Enables custom OpenRC/SysV security service
-- Disables ubuntu-fan network service
-
-**Execute the script:**
-
-```bash
-cd hardened-ubuntu
-sudo ./installer-step3.sh
-```
-
-> [!WARNING]
-> **A system reboot is required after completing step 3** to apply all user-level service and
-> autostart configuration changes.
-
-After completing all steps, your Ubuntu 26.04 LTS system is hardened and ready for use. The system includes:
-
-- Encrypted DNS traffic via DNS-over-HTTPS
-- Enhanced security configurations
-- Hardened kernel parameters
-- Removed telemetry and unnecessary services
-- USB attack protection
-- Firefox ESR with security-focused configuration
-
-# 5. Automated USB Installation
-
-For automated deployments, you can integrate the hardening scripts into a USB installation medium using Ubuntu's autoinstall feature.
-
-## 5.1. Autoinstall Configuration
-
-The repository includes a template autoinstall configuration at `/autoinstall/autoinstall.yaml`. This file can be customized and integrated into an Ubuntu 26.04 LTS installation ISO.
-
-### 5.1.1. Configuration File Structure
-
-> [!NOTE]
-> The following excerpt is a simplified example and does **not** contain installation commands. The full configuration used in the installation process can be found in [`/autoinstall/autoinstall.yaml`](autoinstall/autoinstall.yaml). For detailed documentation, see [`/autoinstall/README.md`](autoinstall/README.md).
+The following autoinstall configuration (templated) is used by the Hardened Ubuntu ISO generation script:
 
 ```yaml
 autoinstall:
@@ -397,41 +257,9 @@ autoinstall:
   shutdown: poweroff
 ```
 
-### 5.1.2. Customizing Autoinstall Configuration
+## 5.2. Custom ISO Build
 
-1. **Edit the autoinstall.yaml file** with your specific settings:
-
-```bash
-vim autoinstall/autoinstall.yaml
-```
-
-2. **Customize the following parameters:**
-   - `timezone`: Your timezone (e.g., "America/New_York", "Europe/London")
-   - `locale`: Your system locale (e.g., "en_US.UTF-8", "de_DE.UTF-8")
-   - `keyboard.layout`: Your keyboard layout (e.g., "us", "de", "fr")
-   - `identity.realname`: User's full name
-   - `identity.username`: System username
-   - `identity.password`: Encrypted password (generate with: `mkpasswd -m yescrypt`)
-   - `identity.hostname`: System hostname
-   - `storage.layout`: Disk partitioning layout
-
-3. **Generate encrypted password:**
-
-```bash
-# install mkpasswd if not available
-sudo apt-get install whois
-
-# generate encrypted password
-mkpasswd -m yescrypt
-```
-
-> [!NOTE]
-> The password used in the default `autoinstall.yaml` config for both users `admin` and `user1` is: **password**.
-
-## 5.2. Creating Bootable USB Installation Medium
-
-1. **Download Ubuntu 26.04 LTS Desktop ISO** from the official Ubuntu website.
-
+1. **Download Ubuntu 26.04.1 LTS Desktop ISO** from the official Ubuntu website.
 2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml:
 
 ```bash
@@ -504,53 +332,3 @@ lsblk
 # write the iso to usb (replace sdx with your usb device)
 sudo dd if=/tmp/ubuntu-26.04-hardened.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
-
-## 5.3. Post-Installation Hardening
-
-After the automated installation completes:
-
-1. **If using late-commands automation**, the hardening scripts are already in `/opt/hardening/`:
-
-```bash
-cd /opt/hardening
-```
-
-2. **If not using late-commands**, copy the hardening scripts from the USB or download from the repository:
-
-```bash
-# if scripts are on the iso
-sudo mount /dev/cdrom /mnt
-cp -r /mnt/hardening ~/hardened-ubuntu
-cd ~/hardened-ubuntu
-
-# or clone from repository
-git clone https://github.com/WEBcodeX1/hardened-ubuntu.git
-cd hardened-ubuntu
-```
-
-3. **Follow the manual installation steps** starting from chapter 4.2. (edit config.sh) through chapter 4.6. to apply all hardening configurations.
-
-## 5.4. Fully Automated Installation with Late Commands
-
-For a fully automated installation, you can add late-commands to the autoinstall.yaml to run the hardening scripts automatically:
-
-```yaml
-autoinstall:
-  version: 1
-  # ... other configuration ...
-  late-commands:
-    # copy hardening scripts to /target
-    - mkdir -p /target/opt/hardening
-    - cp -r /cdrom/hardening/* /target/opt/hardening/
-  user-data:
-    users:
-    # ... users configuration ...
-    runcmd:
-      # remove gnome initial setup
-      - apt-get remove -qy gnome-initial-setup
-      # start installer step 1
-      - cd /opt/hardening && ./installer-step1.sh
-```
-
-> [!NOTE]
-> **Important:** Due to the reboot requirement between installation steps and the need for DNS verification, it is recommended to run `installer-step2.sh` and `installer-step3.sh` manually after the initial automated installation and reboot. The hardening scripts will be available in `/opt/hardening/` on the installed system.
