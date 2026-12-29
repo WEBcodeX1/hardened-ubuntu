@@ -16,7 +16,7 @@ components—this release lays a solid foundation for what's next.
 
 ## Provisioning Workflow
 
-![HardenedUbuntuProvisioningWorkflow](/diagrams/Hardened-Ubuntu-Provisioning-Workflow.png)
+![HardenedUbuntuProvisioningWorkflow](/diagram/Hardened-Ubuntu-Provisioning-Workflow.png)
 
 ## Simple Provisioning Steps
 
