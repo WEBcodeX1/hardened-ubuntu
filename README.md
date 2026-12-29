@@ -141,6 +141,11 @@ The solution aims to achieve an optimal balance between usability and security.
 - PXE server or USB boot media creator (such as `dd` or Rufus)
 - Local DHCP, DNS, and NTP services (preferably `dnsmasq` with DHCP option 42 configured)
 
+```bash
+# install xorriso and grub-pc-bin
+sudo apt-get install xorriso grub-pc-bin
+```
+
 # 3. Secure DNS with NextDNS
 
 NextDNS represents a modern DNS security solution designed with privacy and security as primary considerations. It provides comprehensive DNS security with advanced filtering capabilities, including:
