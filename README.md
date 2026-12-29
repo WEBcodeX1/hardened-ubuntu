@@ -53,12 +53,12 @@ Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment withi
 
 ## 1.4. Table of Contents
 
-- [1. Abstract](#abstract)
-  - [1.1. Provisioning Workflow](#provisioning-workflow)
-  - [1.2. Simple Provisioning Steps](#simple-provisioning-steps)
-  - [1.3. Background & Security Rationale](#background--security-rationale)
-  - [1.5. Ubuntu 26.04 LTS Key Features](#11-ubuntu-2604-lts-key-features)
-  - [1.6. Security Concerns in Default Ubuntu 26.04 LTS](#12-security-concerns-in-default-ubuntu-2604-lts)
+- [1. Abstract](#1-abstract)
+  - [1.1. Provisioning Workflow](#11-provisioning-workflow)
+  - [1.2. Simple Provisioning Steps](#12-simple-provisioning-steps)
+  - [1.3. Background & Security Rationale](#13-background--security-rationale)
+  - [1.5. Ubuntu 26.04 LTS Key Features](#15-ubuntu-2604-lts-key-features)
+  - [1.6. Security Concerns in Default Ubuntu 26.04 LTS](#16-security-concerns-in-default-ubuntu-2604-lts)
 - [2. Hardened Ubuntu 26.04 LTS (Desktop)](#2-hardened-ubuntu-2604-lts-desktop)
   - [2.1. Security Features](#21-security-features)
   - [2.2. Preserved Components](#22-preserved-components)
