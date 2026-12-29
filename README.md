@@ -1,31 +1,33 @@
-# 1. Abstract
+# Abstract
 
-We slightly modified the hardened-ubuntu release (version 0.4) to include several enterprise
-features. From now on, the resulting bootable ISO—whether deployed on bare metal or in a VM—can
-provision a system to a fully functional state, complete with networking (Netplan) and a running
-SSH server. This allows the system to be immediately managed by Ansible afterward, without
-requiring a single **manual** reboot (though the installer reboots automatically several times
-during setup).
+Version `0.5` now includes full Ansible support. The base hardening system has also
+been updated with a lightweight template engine that makes it easy to generate and
+manage ISO configuration templates for multiple installation hosts. Manual reboots
+are no longer required—the installer now runs fully automated.
 
-Additionally, local mirrors are now supported, enabling scalable network installations. For
-enterprise setups, think of this installer as the pre-network and hardening step, which integrates
-seamlessly with Ansible's **ansible.builtin.wait_for_connection** module afterward. Note: DNS **and**
-DHCP (MAC2IP) must be configured locally, and a few minor per-host settings must be set up—which can
-also be managed within the hardened-ubuntu scope.
+Together, these updates enable enterprise-level provisioning, making parallel multi-host
+installations effortless—especially when paired with a local mirror. While full automated
+PXE and DHCP/DNS setup is not yet built in, you can use generative AI to easily extend
+the provided Ansible base roles.
 
-Supported installation modes:
+Hardened Ubuntu `0.5` has been updated to use Ubuntu `26.04.1`. With Ubuntu `26.04.2`
+scheduled to bring Hardware Enablement (HWE) stack improvements—including updated Wayland
+components—this release lays a solid foundation for what's next.
 
-* **Ansible Installation:** dnscrypt-proxy setup follows later in the Ansible playbook.
-* **Local Mirror Installation:** No dnscrypt-proxy setup at all.
-* **Direct Internet:** dnscrypt-proxy setup is included out of the box (old behavior).
+## Provisioning Workflow
 
-Simple installation steps:
+![HardenedUbuntuProvisioningWorkflow](/diagrams/Hardened-Ubuntu-Provisioning-Workflow.png)
 
-1. Configure local DHCP/DNS (Static MAC-to-IPv4 reservation)
-2. Create minimal hardened-ubuntu config template, activate config
-3. Build bootable ISO with `/scripts/mkiso.sh` (see `/iso/README.md`)
-4. Insert USB into bare metal (or attach `.iso` to VM) and boot
-5. Run Ansible playbook, which waits and continues seamlessly
+## Simple Provisioning Steps
+
+The following steps reflect a typical host installation:
+
+1. Configure local DHCP/DNS and a static MAC-to-IP reservation for each workstation.
+2. Create a host-specific template under `/config/<template-id>`.
+3. Enable the template by running `cd /config && ./enable-config.sh <template-id>`, then build the bootable ISO.
+4. Boot the target machine via PXE or USB, or attach the ISO to a VM.
+5. Start the Hardened Ubuntu installer and let it reboot automatically through the prepared stages.
+6. Run the Ansible playbook (`site.yml` or `site_offline.yml`). The `hardened_ubuntu_wait_baseinstall` role waits for SSH and `/opt/hardening/installer-step4.done`, then applies the remaining roles.
 
 ## Background & Security Rationale
 
@@ -45,6 +47,7 @@ This repository addresses these shortcomings by providing a comprehensive harden
 Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment within minutes.
 
 **Additional Resources:**
+
 - For detailed information about Hardened Ubuntu and NextDNS security configuration, see: [Hardened Ubuntu NextDNS Security Guide](https://www.der-it-pruefer.de/security/Hardened-Ubuntu-NextDNS-Security)
 - Download autointall-ready ISO at [https://download.webcodex.de/iso/ubuntu-26.04-hardened.iso](https://download.webcodex.de/iso/ubuntu-26.04-hardened.iso)
 
@@ -132,11 +135,10 @@ The solution aims to achieve an optimal balance between usability and security.
 
 ## 2.3. Prerequisites
 
-- Ubuntu 26.04 LTS Desktop ISO image
-- USB bootable installer (UNetbootin or Rufus)
-- GPT-only mode enabled in Rufus for UEFI/Secure Boot configurations
-- Optional: EFI partition encryption (Ubuntu 26.04 LTS supports TPM 2.0)
-- Local DHCP configuration with NTP option (DHCP option 42)
+- Ubuntu 26.04.1 LTS Desktop ISO image
+- An existing Ubuntu Workstation or Server for the ISO generation process
+- PXE server or USB boot media creator (such as `dd` or Rufus)
+- Local DHCP, DNS, and NTP services (preferably `dnsmasq` with DHCP option 42 configured)
 
 # 3. Secure DNS Configuration with NextDNS
 
@@ -146,7 +148,7 @@ NextDNS represents a modern DNS security solution designed with privacy and secu
 - Advertisement filtering
 - Community-maintained security templates
 
-The configuration prioritizes DNS-over-HTTPS (DoH) for all DNS queries.
+Hardened Ubuntu configures a single DNS-over-HTTPS (DoH) NextDNS endpoint for all DNS queries and enforces strict settings so that no unencrypted DNS fallback occurs.
 
 ## 3.1. Requirements
 
