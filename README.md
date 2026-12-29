@@ -53,31 +53,27 @@ Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment withi
 
 ## Table of Contents
 
-- [1. Abstract](#1-abstract)
+- [Abstract](#abstract)
+  - [Provisioning Workflow](#provisioning-workflow)
+  - [Simple Provisioning Steps](#simple-provisioning-steps)
+  - [Background & Security Rationale](#background--security-rationale)
   - [1.1. Ubuntu 26.04 LTS Key Features](#11-ubuntu-2604-lts-key-features)
   - [1.2. Security Concerns in Default Ubuntu 26.04 LTS](#12-security-concerns-in-default-ubuntu-2604-lts)
 - [2. Hardened Ubuntu 26.04 LTS (Desktop)](#2-hardened-ubuntu-2604-lts-desktop)
   - [2.1. Security Features](#21-security-features)
   - [2.2. Preserved Components](#22-preserved-components)
   - [2.3. Prerequisites](#23-prerequisites)
-- [3. Secure DNS Configuration with NextDNS](#3-secure-dns-configuration-with-nextdns)
+- [3. Secure DNS with NextDNS](#3-secure-dns-with-nextdns)
   - [3.1. Requirements](#31-requirements)
-  - [3.2. Infrastructure Configuration](#32-infrastructure-configuration)
-- [4. Installation Instructions](#4-installation-instructions)
+  - [3.2. Infrastructure](#32-infrastructure)
+- [4. Build Installer ISO](#4-build-installer-iso)
   - [4.1. Overview](#41-overview)
-  - [4.2. Configure System Parameters](#42-configure-system-parameters)
-  - [4.3. Initial System Hardening (No Network Required)](#43-initial-system-hardening-no-network-required)
-  - [4.4. Install Security Components (Network Required)](#44-install-security-components-network-required)
-  - [4.5. Verify DNS-over-HTTPS Configuration](#45-verify-dns-over-https-configuration)
-  - [4.6. Install Packages and User Configuration](#46-install-packages-and-user-configuration)
-  - [4.7. Installation Complete](#47-installation-complete)
-- [5. Automated USB Installation](#5-automated-usb-installation)
-  - [5.1. Autoinstall Configuration](#51-autoinstall-configuration)
-    - [5.1.1. Configuration File Structure](#511-configuration-file-structure)
-    - [5.1.2. Customizing Autoinstall Configuration](#512-customizing-autoinstall-configuration)
-  - [5.2. Creating Bootable USB Installation Medium](#52-creating-bootable-usb-installation-medium)
-  - [5.3. Post-Installation Hardening](#53-post-installation-hardening)
-  - [5.4. Fully Automated Installation with Late Commands](#54-fully-automated-installation-with-late-commands)
+  - [4.2. Templates](#42-templates)
+  - [4.3. System Parameters](#43-system-parameters)
+  - [4.4. Building the ISO](#44-building-the-iso)
+- [5. Autoinstallation Internals](#5-autoinstallation-internals)
+  - [5.1. Default Configuration](#51-default-configuration)
+  - [5.2. Custom ISO Build](#52-custom-iso-build)
 
 ## 1.1. Ubuntu 26.04 LTS Key Features
 
@@ -193,12 +189,50 @@ appear disconnected from the network.
 
 ## 4.2. Templates
 
+A config template is a host-specific directory at `/config/<template_id>` containing
+`config.sh` (exported installer settings), `apt-install-user.sh` (additional packages),
+and `ssh-keys/` (public keys for users listed in `DEPLOY_SSH_KEYS`). The included
+`workstation1` and `workstation2` directories are examples.
 
+From the repository root, copy an example and edit its settings, package script, and
+public keys for the target host. Replace the empty example keys with the actual public
+keys named `sshkey-<user>.pub`; do not put private keys in the template. See
+[section 4.3](#43-system-parameters) and [config/README.md](config/README.md) for settings.
+
+```bash
+cp -a config/workstation1 config/my-workstation
+# Edit config/my-workstation/config.sh, apt-install-user.sh, and ssh-keys/
+mkdir -p installer/ssh-keys
+cd config
+./enable-config.sh my-workstation
+cd ..
+```
+
+Activation copies the selected files into `installer/` and generates the autoinstall
+GRUB entry. Re-activate after changing the template. Continue with
+[section 4.4](#44-building-the-iso) to generate the ISO.
 
 ## 4.3. System Parameters
 
+Set and export the applicable parameters in the selected template's `config.sh`.
+The following is an illustrative inventory; adjust values for the target host and
+installation mode. Optional WiFi and NextDNS settings are only needed when those
+features are used. See [config/README.md](config/README.md) for further details.
 
 ```bash
+# Installation mode: Ansible takes precedence over local mirror mode
+export ANSIBLE_INSTALL="true"
+# Alternatively, unset ANSIBLE_INSTALL and enable this for local mirror mode:
+# export LOCAL_INSTALL="true"
+# Leave both unset for direct internet installation.
+
+# Public keys to deploy (space-separated usernames)
+export DEPLOY_SSH_KEYS="root"
+
+# Optional installer boot parameters (distinct from the installed system's GRUB options)
+export INSTALLER_GRUB_CMDLINE=""
+export INSTALLER_BE_QUIET="true"             # Set to "false" to omit quiet splash
+
 # Repository mirror
 export MIRROR_ADDRESS="http://archive.your-mirror.localnet/ubuntu"
 export MIRROR_SECURITY_ADDRESS="http://security.your-mirror.localnet/ubuntu"
@@ -224,7 +258,7 @@ export NEXTDNS_ID="a1b2c3"                   # NextDNS configuration ID
 export NEXTDNS_STAMP="Base64Hash"            # SDNS stamp
 
 # Kernel configuration
-export HOST_NAME="host1"                     # Host name
+export HOST_NAME="host1"                     # Template metadata; Ansible uses inventory_hostname
 export KERNEL_DOMAIN_NAME="domain.name"      # Kernel domain name
 
 # System users (must exist in autoinstall.yaml, space-separated)
@@ -233,12 +267,28 @@ export USER_IDS="administrator user1"
 
 ## 4.4. Building the ISO
 
+Download `ubuntu-26.04.1-desktop-amd64.iso` into the repository's `iso/` directory.
+After activating the template and installing the prerequisites in
+[section 2.3](#23-prerequisites), run from the repository root:
+
+```bash
+cd iso
+sudo ../scripts/mkiso.sh
+```
+
+The script must run as root from `iso/`. It creates
+`iso/ubuntu-26.04.1-hardened.iso`, ready to write to USB or attach to a VM.
 
 # 5. Autoinstallation Internals
 
 ## 5.1. Default Configuration
 
-The following autoinstall configuration (templated) is used by the Hardened Ubuntu ISO generation script:
+The ISO uses `autoinstall/autoinstall.yaml` as shown below. It creates the
+`administrator` identity (`Sysadmin User`) and `user1` (`User Name`). The latter
+uses `/bin/sh`, belongs to the `users` group, and has an unlocked password. Both
+use the same default password, `password`; replace the hashes with unique secure
+password hashes before deployment. The configuration uses a direct disk layout,
+disables kernel crash dumps, and reboots after installation.
 
 ```yaml
 autoinstall:
@@ -250,51 +300,78 @@ autoinstall:
     variant: ""
     toggle: null
   identity:
-    realname: 'User Name'
-    username: userid
+    realname: 'Sysadmin User'
+    username: administrator
     password: '$y$j9T$u2.Sxog5EGXbH1sqVnrVD.$Qi76Enig/FpDS92jEhxsa6fLSZh4KwOMSEqfr8TH8L.'
-    hostname: ubuntu
+    hostname: ubuntu-autoinstall
   storage:
     layout:
       name: direct
   kernel-crash-dumps:
     enabled: false
-  shutdown: poweroff
+  user-data:
+    users:
+      - name: user1
+        gecos: 'User Name'
+        passwd: '$y$j9T$u2.Sxog5EGXbH1sqVnrVD.$Qi76Enig/FpDS92jEhxsa6fLSZh4KwOMSEqfr8TH8L.'
+        shell: /bin/sh
+        groups: users
+        lock_passwd: false
+    runcmd:
+      - cd /opt/hardening && chmod u+x *.sh && ./installer-step1.sh
+      - touch /opt/hardening/installer-step1.started
+  late-commands:
+    - mkdir -p /target/opt/hardening
+    - cp -r /cdrom/hardening/* /target/opt/hardening/
+    - curtin in-target -- apt-get remove -qy gnome-initial-setup
+  shutdown: reboot
 ```
 
 ## 5.2. Custom ISO Build
 
 1. **Download Ubuntu 26.04.1 LTS Desktop ISO** from the official Ubuntu website.
-2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml:
+2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml. The
+   current `scripts/mkiso.sh` is shown below; run it from `iso/` as in
+   [section 4.4](#44-building-the-iso), rather than pasting it into a shell:
 
 ```bash
-ISO_FILE="ubuntu-26.04.1-desktop-amd64.iso"
+#!/bin/sh
+
+UBUNTU_VERSION="26.04.1"
+ISO_FILE="ubuntu-${UBUNTU_VERSION}-desktop-amd64.iso"
+
+# copy eltorito image for hybrid iso (non-efi part)
+mkdir -p /boot/grub/i386-pc
+cp -Ra /usr/lib/grub/i386-pc/eltorito.img /boot/grub/i386-pc/eltorito.img
 
 # extract Ubuntu ISO
 mkdir -p /tmp/ubuntu-iso /tmp/ubuntu-custom
-sudo mount -o loop "${ISO_FILE}" /tmp/ubuntu-iso
+mount -o loop "${ISO_FILE}" /tmp/ubuntu-iso
 cp -rT /tmp/ubuntu-iso /tmp/ubuntu-custom
 
 # add autoinstall configuration
 mkdir -p /tmp/ubuntu-custom/autoinstall
-cp autoinstall/autoinstall.yaml /tmp/ubuntu-custom/
+cp ../autoinstall/autoinstall.yaml /tmp/ubuntu-custom/
 
 # copy hardening scripts to ISO
 mkdir -p /tmp/ubuntu-custom/hardening
-cp *.sh *.conf *.toml *.yaml *.js *.service *.tpl *.desktop hosts debconf-selections.txt /tmp/ubuntu-custom/hardening/
+cp -Ra ../installer/* /tmp/ubuntu-custom/hardening/
 
-# install xorriso and grub-pc-bin (required for eltorito.img hybrid ISO support)
-sudo apt-get install xorriso grub-pc-bin
+# add grub autoinstall entry
+sed -i "7r ../autoinstall/grub-autoinstall-entry.cfg" /tmp/ubuntu-custom/boot/grub/grub.cfg
 
-# derive EFI partition offsets directly from the ISO's MBR partition table
-EFI_PARAMS=$(python3 scripts/get_efi_params.py "${ISO_FILE}")
+# Read EFI partition offsets directly from the ISO's MBR partition table.
+# EFI_START_D / EFI_END_D  -> xorriso --interval:local_fs 'd' (512-byte disk sector) suffix
+# EFI_SIZE_D               -> xorriso -boot-load-size and size_Xd (512-byte disk sectors)
+# EFI_START_S              -> xorriso appended_partition_2_start 's' (2048-byte ISO sector) suffix
+EFI_PARAMS=$(python3 "$(dirname "$0")/get_efi_params.py" "${ISO_FILE}")
 EFI_START_D=$(echo "${EFI_PARAMS}" | cut -d' ' -f1)
 EFI_SIZE_D=$(echo "${EFI_PARAMS}" | cut -d' ' -f2)
 EFI_END_D=$(( EFI_START_D + EFI_SIZE_D - 1 ))
 EFI_START_S=$(( EFI_START_D / 4 ))
 
 # create custom (hybrid) ISO
-sudo xorriso \
+xorriso \
   -as mkisofs \
   -V "Ubuntu 26.04 LTS Hardened" \
   --modification-date="$(date -u +"%Y%m%d%H%M%S00")" \
@@ -316,7 +393,7 @@ sudo xorriso \
   -e "--interval:appended_partition_2_start_${EFI_START_S}s_size_${EFI_SIZE_D}d:all::" \
   -no-emul-boot \
   -boot-load-size "${EFI_SIZE_D}" \
-  -o /tmp/ubuntu-26.04-hardened.iso \
+  -o ubuntu-${UBUNTU_VERSION}-hardened.iso \
   /tmp/ubuntu-custom/
 ```
 
@@ -331,9 +408,10 @@ sudo xorriso \
 
 **Using dd (Linux):**
 ```bash
+# from the repository root
 # find your usb device
 lsblk
 
 # write the iso to usb (replace sdx with your usb device)
-sudo dd if=/tmp/ubuntu-26.04-hardened.iso of=/dev/sdX bs=4M status=progress oflag=sync
+sudo dd if=iso/ubuntu-26.04.1-hardened.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
