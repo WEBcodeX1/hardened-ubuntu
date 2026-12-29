@@ -132,7 +132,7 @@ The solution aims to achieve an optimal balance between usability and security.
 
 ## 2.3. Prerequisites
 
-- Ubuntu 26.04.1 LTS Desktop ISO image
+- Ubuntu 26.04.1 LTS Desktop ISO image (download into `iso/`)
 - An existing Ubuntu Workstation or Server for the ISO generation process
 - PXE server or USB boot media creator (such as `dd` or Rufus)
 - Local DHCP, DNS, and NTP services (preferably `dnsmasq` with DHCP option 42 configured)
@@ -189,42 +189,33 @@ appear disconnected from the network.
 
 ## 4.2. Templates
 
-A config template is a host-specific directory at `/config/<template_id>` containing
-`config.sh` (exported installer settings), `apt-install-user.sh` (additional packages),
-and `ssh-keys/` (public keys for users listed in `DEPLOY_SSH_KEYS`). The included
-`workstation1` and `workstation2` directories are examples.
+Customized host templates are stored inside `/config/<template_id>` (for example,
+`config/workstation1`). Each template holds the configuration data required to generate
+the customized auto-install ISO for a specific target host and must contain:
 
-From the repository root, copy an example and edit its settings, package script, and
-public keys for the target host. Replace the empty example keys with the actual public
-keys named `sshkey-<user>.pub`; do not put private keys in the template. See
-[section 4.3](#43-system-parameters) and [config/README.md](config/README.md) for settings.
+- `config.sh`: Host and installer settings (see [section 4.3](#43-system-parameters))
+- `apt-install-user.sh`: Additional packages to install
+- `ssh-keys/`: Public SSH keys (`sshkey-<user>.pub`) for authorized users
+
+To activate a template from the repository root:
 
 ```bash
-cp -a config/workstation1 config/my-workstation
-# Edit config/my-workstation/config.sh, apt-install-user.sh, and ssh-keys/
-mkdir -p installer/ssh-keys
 cd config
 ./enable-config.sh my-workstation
 cd ..
 ```
 
-Activation copies the selected files into `installer/` and generates the autoinstall
-GRUB entry. Re-activate after changing the template. Continue with
-[section 4.4](#44-building-the-iso) to generate the ISO.
+After activation, you can build the ISO and start OS provisioning (see [section 4.4](#44-building-the-iso)).
 
 ## 4.3. System Parameters
 
-Set and export the applicable parameters in the selected template's `config.sh`.
-The following is an illustrative inventory; adjust values for the target host and
-installation mode. Optional WiFi and NextDNS settings are only needed when those
-features are used. See [config/README.md](config/README.md) for further details.
+Set the applicable parameters in the selected template's `config.sh`.
+See [config/README.md](config/README.md) for further details.
 
 ```bash
-# Installation mode: Ansible takes precedence over local mirror mode
-export ANSIBLE_INSTALL="true"
-# Alternatively, unset ANSIBLE_INSTALL and enable this for local mirror mode:
-# export LOCAL_INSTALL="true"
-# Leave both unset for direct internet installation.
+# Installation mode
+export ANSIBLE_INSTALL="true"                # Enable Ansible
+# export LOCAL_INSTALL="true"                # Local installation mode
 
 # Public keys to deploy (space-separated usernames)
 export DEPLOY_SSH_KEYS="root"
@@ -267,28 +258,24 @@ export USER_IDS="administrator user1"
 
 ## 4.4. Building the ISO
 
-Download `ubuntu-26.04.1-desktop-amd64.iso` into the repository's `iso/` directory.
-After activating the template and installing the prerequisites in
-[section 2.3](#23-prerequisites), run from the repository root:
+Ensure that the base Ubuntu ISO (`iso/ubuntu-26.04.1-desktop-amd64.iso`) is present
+before building. The build process must also be run as `root` user from inside the
+`iso/` directory:
 
 ```bash
 cd iso
 sudo ../scripts/mkiso.sh
 ```
 
-The script must run as root from `iso/`. It creates
-`iso/ubuntu-26.04.1-hardened.iso`, ready to write to USB or attach to a VM.
+Once the build completes successfully, `iso/ubuntu-26.04.1-hardened.iso` is created
+—ready to write to a USB drive, deploy to a PXE server, or attach to a VM.
 
 # 5. Autoinstallation Internals
 
 ## 5.1. Default Configuration
 
-The ISO uses `autoinstall/autoinstall.yaml` as shown below. It creates the
-`administrator` identity (`Sysadmin User`) and `user1` (`User Name`). The latter
-uses `/bin/sh`, belongs to the `users` group, and has an unlocked password. Both
-use the same default password, `password`; replace the hashes with unique secure
-password hashes before deployment. The configuration uses a direct disk layout,
-disables kernel crash dumps, and reboots after installation.
+The internal ISO generation script uses `autoinstall/autoinstall.yaml` as shown below.
+It creates the `administrator` and `user1` accounts with the login password `password`.
 
 ```yaml
 autoinstall:
@@ -329,10 +316,7 @@ autoinstall:
 
 ## 5.2. Custom ISO Build
 
-1. **Download Ubuntu 26.04.1 LTS Desktop ISO** from the official Ubuntu website.
-2. **Create the autoinstall ISO** by adding your customized autoinstall.yaml. The
-   current `scripts/mkiso.sh` is shown below; run it from `iso/` as in
-   [section 4.4](#44-building-the-iso), rather than pasting it into a shell:
+Adapt the following script and autoinstall configuration to create your own ISO build:
 
 ```bash
 #!/bin/sh
@@ -340,24 +324,24 @@ autoinstall:
 UBUNTU_VERSION="26.04.1"
 ISO_FILE="ubuntu-${UBUNTU_VERSION}-desktop-amd64.iso"
 
-# copy eltorito image for hybrid iso (non-efi part)
+# Copy eltorito image for hybrid iso (non-efi part)
 mkdir -p /boot/grub/i386-pc
 cp -Ra /usr/lib/grub/i386-pc/eltorito.img /boot/grub/i386-pc/eltorito.img
 
-# extract Ubuntu ISO
+# Extract Ubuntu ISO
 mkdir -p /tmp/ubuntu-iso /tmp/ubuntu-custom
 mount -o loop "${ISO_FILE}" /tmp/ubuntu-iso
 cp -rT /tmp/ubuntu-iso /tmp/ubuntu-custom
 
-# add autoinstall configuration
+# Add autoinstall configuration
 mkdir -p /tmp/ubuntu-custom/autoinstall
 cp ../autoinstall/autoinstall.yaml /tmp/ubuntu-custom/
 
-# copy hardening scripts to ISO
+# Copy hardening scripts to ISO
 mkdir -p /tmp/ubuntu-custom/hardening
 cp -Ra ../installer/* /tmp/ubuntu-custom/hardening/
 
-# add grub autoinstall entry
+# Add grub autoinstall entry
 sed -i "7r ../autoinstall/grub-autoinstall-entry.cfg" /tmp/ubuntu-custom/boot/grub/grub.cfg
 
 # Read EFI partition offsets directly from the ISO's MBR partition table.
@@ -370,7 +354,7 @@ EFI_SIZE_D=$(echo "${EFI_PARAMS}" | cut -d' ' -f2)
 EFI_END_D=$(( EFI_START_D + EFI_SIZE_D - 1 ))
 EFI_START_S=$(( EFI_START_D / 4 ))
 
-# create custom (hybrid) ISO
+# Create custom (hybrid) ISO
 xorriso \
   -as mkisofs \
   -V "Ubuntu 26.04 LTS Hardened" \
@@ -408,10 +392,6 @@ xorriso \
 
 **Using dd (Linux):**
 ```bash
-# from the repository root
-# find your usb device
-lsblk
-
-# write the iso to usb (replace sdx with your usb device)
+# Write the iso to usb (replace sdx with your usb device)
 sudo dd if=iso/ubuntu-26.04.1-hardened.iso of=/dev/sdX bs=4M status=progress oflag=sync
 ```
