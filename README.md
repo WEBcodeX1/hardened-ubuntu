@@ -2,8 +2,8 @@
 
 Version `0.5` now includes full Ansible support. The base hardening system has also
 been updated with a lightweight template engine that makes it easy to generate and
-manage ISO configuration templates for multiple installation hosts. Manual reboots
-are no longer required—the installer now runs fully automated.
+manage configuration templates for building host-specific auto-install ISOs. Manual 
+reboots are no longer required—the installer now runs fully automated.
 
 Together, these updates enable enterprise-level provisioning, making parallel multi-host
 installations effortless—especially when paired with a local mirror. While full automated
@@ -166,6 +166,12 @@ To establish secure DNS infrastructure and prevent DNS-based attacks:
 # 4. Installation Instructions
 
 This section provides step-by-step instructions for installing and configuring the hardened Ubuntu 26.04 LTS system.
+Since version `0.5` the following behavior has changed:
+
+- Base installation does **not** require manual interception / reboots anylonger.
+- Base installation scripts moved to `/installer`.
+- Most parts of the hardening installation process can also be triggered by integrated Ansible role.
+- Ansible is not bootstrap-capable, Hardened Ubuntu auto-installer 
 
 ## 4.1. Overview
 
