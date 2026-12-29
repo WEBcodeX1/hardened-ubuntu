@@ -1,4 +1,4 @@
-# Abstract
+# 1. Abstract
 
 Version `0.5` now includes full Ansible support. The base hardening system has also
 been updated with a lightweight template engine that makes it easy to generate and
@@ -14,11 +14,11 @@ Hardened Ubuntu `0.5` has been updated to use Ubuntu `26.04.1`. With Ubuntu `26.
 scheduled to bring Hardware Enablement (HWE) stack improvements—including updated Wayland
 components—this release lays a solid foundation for what's next.
 
-## Provisioning Workflow
+## 1.1. Provisioning Workflow
 
 ![HardenedUbuntuProvisioningWorkflow](/diagram/Hardened-Ubuntu-Provisioning-Workflow.png)
 
-## Simple Provisioning Steps
+## 1.2. Simple Provisioning Steps
 
 The following steps reflect a typical host installation:
 
@@ -29,7 +29,7 @@ The following steps reflect a typical host installation:
 5. Start the Hardened Ubuntu installer and let it reboot automatically through the prepared stages.
 6. Run the Ansible playbook (`site.yml` or `site_offline.yml`). The `hardened_ubuntu_wait_baseinstall` role waits for SSH and `/opt/hardening/installer-step4.done`, then applies the remaining roles.
 
-## Background & Security Rationale
+## 1.3. Background & Security Rationale
 
 Transmitting DNS traffic unencrypted over the internet represents a significant security vulnerability.
 Additionally, modern operating systems and internet browsers have become increasingly bloated with
@@ -51,14 +51,14 @@ Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment withi
 - For detailed information about Hardened Ubuntu and NextDNS security configuration, see: [Hardened Ubuntu NextDNS Security Guide](https://www.der-it-pruefer.de/security/Hardened-Ubuntu-NextDNS-Security)
 - Download autointall-ready ISO at [https://download.webcodex.de/iso/ubuntu-26.04-hardened.iso](https://download.webcodex.de/iso/ubuntu-26.04-hardened.iso)
 
-## Table of Contents
+## 1.4. Table of Contents
 
-- [Abstract](#abstract)
-  - [Provisioning Workflow](#provisioning-workflow)
-  - [Simple Provisioning Steps](#simple-provisioning-steps)
-  - [Background & Security Rationale](#background--security-rationale)
-  - [1.1. Ubuntu 26.04 LTS Key Features](#11-ubuntu-2604-lts-key-features)
-  - [1.2. Security Concerns in Default Ubuntu 26.04 LTS](#12-security-concerns-in-default-ubuntu-2604-lts)
+- [1. Abstract](#abstract)
+  - [1.1. Provisioning Workflow](#provisioning-workflow)
+  - [1.2. Simple Provisioning Steps](#simple-provisioning-steps)
+  - [1.3. Background & Security Rationale](#background--security-rationale)
+  - [1.5. Ubuntu 26.04 LTS Key Features](#11-ubuntu-2604-lts-key-features)
+  - [1.6. Security Concerns in Default Ubuntu 26.04 LTS](#12-security-concerns-in-default-ubuntu-2604-lts)
 - [2. Hardened Ubuntu 26.04 LTS (Desktop)](#2-hardened-ubuntu-2604-lts-desktop)
   - [2.1. Security Features](#21-security-features)
   - [2.2. Preserved Components](#22-preserved-components)
@@ -75,14 +75,14 @@ Ubuntu 26.04 LTS workstation systems, enabling production-ready deployment withi
   - [5.1. Default Configuration](#51-default-configuration)
   - [5.2. Custom ISO Build](#52-custom-iso-build)
 
-## 1.1. Ubuntu 26.04 LTS Key Features
+## 1.5. Ubuntu 26.04 LTS Key Features
 
 - XServer-less, 100% Wayland architecture (GNOME 49)
 - Enhanced service dependency management and customization (systemd)
 - Significantly improved YAML-based auto-installation
 - Hardware-based hard drive encryption using TPM 2.0+ (experimental)
 
-## 1.2. Security Concerns in Default Ubuntu 26.04 LTS
+## 1.6. Security Concerns in Default Ubuntu 26.04 LTS
 
 Ubuntu 26.04 LTS ships with several security-relevant features enabled by default that provide insufficient administrative control:
 
