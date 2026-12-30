@@ -3,6 +3,9 @@
 CONFIG_ID=$1
 CONFIG_PATH="../config/${CONFIG_ID}"
 
+# Create ssh-keys dir if not exists
+mkdir -p ../installer/ssh-keys
+
 # Exit when config id is empty
 if [ -z "${CONFIG_ID}" ]; then
     echo "No config template supplied, exit."
@@ -13,7 +16,7 @@ fi
 if [ -e "${CONFIG_PATH}" ]; then
     echo "Processing config in:${CONFIG_PATH}"
     # Clear ssh keys
-    rm ../installer/ssh-keys/*
+    rm ../installer/ssh-keys/* 2>/dev/null
     # Copy ssh keys
     cp ${CONFIG_PATH}/ssh-keys/* ../installer/ssh-keys/
     # Copy config
