@@ -2,7 +2,7 @@
 # Hardened Ubuntu 26.04 LTS workstation playbook
 
 - name: Harden Ubuntu 26.04 LTS workstations
-  hosts: carlsberg_lan
+  hosts: workstations_lan
   become: true
   strategy: free
 

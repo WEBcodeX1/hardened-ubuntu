@@ -1,5 +1,8 @@
 #!/bin/sh
 
+# Export config to current env
+. ./config.sh
+
 # Wait until mirror reachable
 ./wait-mirror.sh
 
